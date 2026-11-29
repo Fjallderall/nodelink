@@ -28,6 +28,7 @@ SCEN = {
     'page-tarot-bleed': "S.mode='pcb'; S.page={preset:'tarot',unit:'mm',w:70,h:120,bleed:3,clip:true}; Object.assign(ANIM.opts,{drift:true,current:true});",
     # Ripples (Phase 41): Steady nudged to whole rings, so the seam has no jump even before the crossfade
     'water-ripples': "S.mode='water'; S.water={meet:'wave',spacing:24,drops:0}; Object.assign(ANIM.opts,{ripples:true,rpSpd:1.3});",
+    'oil-fuse': "S.mode='oil'; Object.assign(ANIM.opts,{fuse:true,fuSpd:1.3,drift:true});",
 }
 SECS = {'spin6': 15}   # Spin nudged to 1/6 turn (−17%), Colour cycle exactly one turn
 JS_RUN = """async ([secs, fps, size]) => {

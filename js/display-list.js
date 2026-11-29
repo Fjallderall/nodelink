@@ -92,11 +92,12 @@ Rec.prototype.grow = function (g) {
 // What a recording may read besides S, passed explicitly to every renderer as
 // c.live (read through liveOf(c)): the live animation inputs (null in stills
 // and exports) and, for a PCB Layer 2 over a PCB main, the main board's copper.
+//   oilT / oilT2: Fuse time for Oil in Water on the main design / on Layer 2
 //   dewT: animation time for rolling dew (Spiderweb)   bloomT: time for Bloom,
 //   seasonT: years gone by for Seasons (Vines)   glyphT / glyphP: time and
 //   period for Symbol swap, chaosBase: the real node positions while drifting
 //   (Arcane, Chaosgate)   obst: PCB obstacles (renderPCB.lastObst of the main)
-const REC_STILL = Object.freeze({ dewT: null, bloomT: null, seasonT: null, glyphT: null, glyphP: 3.5, chaosBase: null, obst: null });
+const REC_STILL = Object.freeze({ dewT: null, bloomT: null, seasonT: null, glyphT: null, glyphP: 3.5, chaosBase: null, obst: null, oilT: null, oilT2: null });
 function liveOf(c) { return (c && c.live) || REC_STILL; }
 function record(fn, live = REC_STILL) {
   const r = new Rec();
@@ -166,7 +167,7 @@ function getDisplayList() {
 // plus the live inputs its mode reads (recTimeKey).
 const REC_MEMO = { main: null, layer: null };
 function recTimeKey(mode, L) {
-  return mode === 'vine' ? [L.bloomT, L.seasonT] : mode === 'spiderweb' ? [L.dewT]
+  return mode === 'oil' ? [L.oilT] : mode === 'vine' ? [L.bloomT, L.seasonT] : mode === 'spiderweb' ? [L.dewT]
     : mode === 'arcane' || mode === 'chaosgate' ? [L.glyphT, L.glyphP, L.chaosBase ? L.chaosBase.map(n => [n.x, n.y]) : null] : [];
 }
 function recMemo(slot, mode, live, fn) {
@@ -191,7 +192,7 @@ function sameOps(a, b) {
 function recordDL(live = REC_STILL) {
   const main = recMemo('main', S.mode, live, () => record(r => renderMode(r, S.mode, S.density, S.weight, seedF()), live));
   if (S.layer.mode === 'none' || !RENDERERS[S.layer.mode]) return { main, layer: null };
-  const liveL = S.mode === 'pcb' && S.layer.mode === 'pcb' ? { ...live, obst: renderPCB.lastObst } : live;
+  const liveL = { ...live, oilT: live.oilT2, ...(S.mode === 'pcb' && S.layer.mode === 'pcb' ? { obst: renderPCB.lastObst } : {}) };
   return { main, layer: recMemo('layer', S.layer.mode, liveL, () => withLayerOpts(() => record(r => renderMode(r, S.layer.mode, S.layer.density, S.layer.weight, layerSeed() / 1000000), liveL))) };
 }
 

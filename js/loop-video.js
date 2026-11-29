@@ -274,6 +274,10 @@ async function exportLoopVideo() {
   if (o.ripples) o.rpSpd *= loopNudge(set.secs * o.speed * o.rpSpd / RP_PERIOD, 1);
   const keepRp2 = ANIM.opts2.rpSpd;                  // Layer 2 with its own ripple speed is nudged on its own
   if (keepRp2 !== undefined && animO2().ripples) ANIM.opts2.rpSpd *= loopNudge(set.secs * o.speed * keepRp2 / RP_PERIOD, 1);
+  const keepFu = o.fuSpd;
+  if (o.fuse) o.fuSpd *= loopNudge(set.secs * o.speed * o.fuSpd / OIL_PERIOD, 1);
+  const keepFu2 = ANIM.opts2.fuSpd;
+  if (keepFu2 !== undefined && animO2().fuse) ANIM.opts2.fuSpd *= loopNudge(set.secs * o.speed * keepFu2 / OIL_PERIOD, 1);
   let now = 1000;
   const step = () => { now += dtMs; ANIM.clock = now; animStep(now); };
   const R = { W, H, view: loopView(W, H), map: makeColorMap(S.palette), out: document.createElement('canvas'), work: document.createElement('canvas'),
@@ -332,7 +336,7 @@ async function exportLoopVideo() {
   } finally {
     if (encoder.state !== 'closed') encoder.close();
     keep.forEach(b => { if (b && b.close) b.close(); });
-    ANIM.clock = null; o.spSpd = keepSp; o.rpSpd = keepRp; if (keepRp2 !== undefined) ANIM.opts2.rpSpd = keepRp2; ANIM.hueK = 1;
+    ANIM.clock = null; o.spSpd = keepSp; o.rpSpd = keepRp; if (keepRp2 !== undefined) ANIM.opts2.rpSpd = keepRp2; o.fuSpd = keepFu; if (keepFu2 !== undefined) ANIM.opts2.fuSpd = keepFu2; ANIM.hueK = 1;
     LOOP.busy = false;
     loopDialog(false);
     // Back to the screen: the video's last frame, paused, or playing on from it

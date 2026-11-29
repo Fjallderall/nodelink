@@ -13,12 +13,20 @@
 // Density = how many small drops, Jitter = how stretched and irregular the
 // drops are, Stroke weight = line width. Options (S.oil): merge 0–100 (how
 // readily drops fuse), rings (the two thin rings inside every drop).
+// Fuse (animation only): liveOf(c).oilT is the animation time while recording.
+// The drops are the same as in the still; the small ones wander on slow loops
+// and swell a little, the node drops breathe, and Merging breathes with them,
+// so blobs reach out, join and let go. Every motion repeats every OIL_PERIOD s
+// (at 1×) so loop videos close. The grid is coarser and its origin snaps to
+// whole cells, so the outlines don't shimmer from frame to frame.
 // Used by: RENDERERS.
 const OIL_COL = ['#f2c96b', '#7fd3c4', '#c9a4f2'];   // outline, inner ring, innermost ring
 const OIL_LW = [2.0, 1.1, 0.8];                      // line width × Stroke weight
 const OIL_ALPHA = [1, 0.85, 0.7];
 const OIL_INNER = [0.64, 0.32];                      // inner rings at these fractions of a lone drop's radius
 const OIL_CELLS = 250000;                            // grid cap: the cell grows above this
+const OIL_CELLS_LIVE = 60000;                        // the same while animating
+const OIL_PERIOD = 12;                               // s: every Fuse motion repeats after this (× Fuse speed)
 const OIL_MAX_DROPS = 1200;
 const OIL_MIN_R = 3.5;                               // smallest drop (world units)
 const OIL_SIMPLIFY = 0.15;                           // polyline simplification tolerance (world units)
@@ -31,6 +39,7 @@ function sanOil(v) {
 function renderOil(c, nodes, density, sigma, weight, seed) {
   if (!nodes.length) return;
   const o = sanOil(S.oil);
+  const oilT = liveOf(c).oilT, live = typeof oilT === 'number';
   let s = Math.floor(seed * 1e6) * 19 + 5;
   const R = () => sr(s++);
   // Scale of the picture from the node spacing
@@ -74,17 +83,32 @@ function renderOil(c, nodes, density, sigma, weight, seed) {
     if (ok) drops.push(drop(x, y, r));
   }
 
+  // Fuse: where the drops are at this moment (the still's drops when not animating)
+  const k0 = 1.25 + 0.9 * o.merge / 100;                 // a drop's bump reaches k × its radius
+  let k = k0, D = drops;
+  if (live) {
+    const W = 2 * Math.PI * oilT / OIL_PERIOD, sd = Math.floor(seed * 1e6) * 7 + 3;
+    const ph = (i, n) => sr(sd + i * 11 + n);
+    D = drops.map((q, i) => {
+      const isNode = i < nodes.length, a = isNode ? 0 : 4 + 12 * (1 - Math.min(1, q.r / (Rb * 0.55)));
+      const f1 = 1 + Math.floor(ph(i, 0) * 2), f2 = 1 + Math.floor(ph(i, 1) * 2);
+      return { ...q, x: q.x + a * Math.sin(W * f1 + ph(i, 2) * 6.2832), y: q.y + a * Math.sin(W * f2 + ph(i, 3) * 6.2832),
+        r: q.r * (1 + (isNode ? 0.05 : 0.09) * Math.sin(W * (1 + Math.floor(ph(i, 4) * 2)) + ph(i, 5) * 6.2832)) };
+    });
+    k = k0 * (1 + 0.1 * Math.sin(W));
+  }
+
   // The field on a grid
-  const k = 1.25 + 0.9 * o.merge / 100;                  // a drop's bump reaches k × its radius
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   drops.forEach(q => {
-    const e = q.r * k * q.e + 4;
+    const e = q.r * k0 * 1.2 * q.e + 20;
     x0 = Math.min(x0, q.x - e); y0 = Math.min(y0, q.y - e); x1 = Math.max(x1, q.x + e); y1 = Math.max(y1, q.y + e);
   });
-  const h = Math.max(1.5, Math.sqrt((x1 - x0) * (y1 - y0) / OIL_CELLS));
-  const nx = Math.ceil((x1 - x0) / h) + 1, ny = Math.ceil((y1 - y0) / h) + 1;
+  const h = Math.max(1.5, Math.sqrt((x1 - x0) * (y1 - y0) / (live ? OIL_CELLS_LIVE : OIL_CELLS)));
+  x0 = Math.floor(x0 / h) * h; y0 = Math.floor(y0 / h) * h;          // the grid sits on whole cells: still when the drops are
+  const nx = Math.ceil((x1 - x0) / h) + 2, ny = Math.ceil((y1 - y0) / h) + 2;
   const F = new Float32Array(nx * ny);
-  drops.forEach(q => {
+  D.forEach(q => {
     const Rr = q.r * k, RR = Rr * Rr, ca = Math.cos(q.th), sa = Math.sin(q.th), ie = 1 / q.e, ext = Rr * q.e;
     const i0 = Math.max(0, Math.floor((q.x - ext - x0) / h)), i1 = Math.min(nx - 1, Math.ceil((q.x + ext - x0) / h));
     const j0 = Math.max(0, Math.floor((q.y - ext - y0) / h)), j1 = Math.min(ny - 1, Math.ceil((q.y + ext - y0) / h));

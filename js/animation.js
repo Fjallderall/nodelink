@@ -11,14 +11,15 @@
 // Used by: draw()/renderDesign (ANIM.frame), the Animate controls, Ambient.
 const ANIM = {
   playing: false, ambient: false, live: false, frame: null,
-  opts: { draw: true, drift: true, glitch: false, flow: false, dewroll: true, blink: false, wind: false, bloom: false, rings: false, current: false, twinkle: false, strikes: false, life: false, sun: false, ripples: false, rpDrip: false, breathe: false, petals: false, seasons: false, morph: false, spin: false, pulse: false, hue: false, speed: 1, driftAmt: 1, glyphP: 3.5, dewSpd: 1, curSpd: 1, curRate: 1, twRate: 1, shoot: 1, skRate: 1, skSpd: 1, lfSpd: 1, sunSpd: 1, rpSpd: 1, brSpd: 1, ptRate: 1, ssSpd: 1, spSpd: 1 },
+  opts: { draw: true, drift: true, glitch: false, flow: false, dewroll: true, blink: false, wind: false, bloom: false, rings: false, current: false, twinkle: false, strikes: false, life: false, sun: false, ripples: false, rpDrip: false, fuse: false, breathe: false, petals: false, seasons: false, morph: false, spin: false, pulse: false, hue: false, speed: 1, driftAmt: 1, glyphP: 3.5, dewSpd: 1, curSpd: 1, curRate: 1, twRate: 1, shoot: 1, skRate: 1, skSpd: 1, lfSpd: 1, sunSpd: 1, rpSpd: 1, brSpd: 1, fuSpd: 1, ptRate: 1, ssSpd: 1, spSpd: 1 },
   opts2: {},                      // Layer 2's own values for the per-layer options (ANIM_L_KEYS); a key missing here follows opts (Both)
-  clk2: { tw: 0, lf: 0, sun: 0, rp: 0, br: 0 }, brAmp2: 0,   // Layer 2's effect clocks and Breathing fade (Layer 1's are the fields above)
+  clk2: { tw: 0, lf: 0, sun: 0, rp: 0, br: 0, fu: 0 }, brAmp2: 0,   // Layer 2's effect clocks and Breathing fade (Layer 1's are the fields above)
   frozen: false, frozenKey: '',   // paused: the last frame stays on screen until the design changes
   exporting: false,               // rendering the paused frame for an export (no blit cache)
   twTime: 0,                      // Twinkle clock (animation time × twinkle rate)
   lfTime: 0,                      // Life clock (animation time × life speed)
   sunTime: 0,                     // Sunlight clock (animation time × sun speed)
+  fuTime: 0,                      // Fuse clock (animation time × fuse speed), 0 at every fresh start
   rpTime: 0,                      // Ripples clock (animation time × ripple speed), 0 at every fresh start
   spTime: 0,                      // Spin clock (animation time × spin speed)
   ssTime: 0,                      // Seasons clock (animation time × season speed; restarts at Play)
@@ -188,6 +189,8 @@ function animRecord(nodes, seed, t = null) {
   const live = {
     ...REC_STILL, dewT: t,
     bloomT: ANIM.playing && o.bloom ? ANIM.time : null,
+    oilT: ANIM.playing && o.fuse && modeOn(['oil'], 0) ? ANIM.fuTime : null,
+    oilT2: ANIM.playing && animO2().fuse && modeOn(['oil'], 1) ? ANIM.clk2.fu : null,
     seasonT: ANIM.playing && o.seasons ? ANIM.ssTime / SEASON_S : null,
     glyphP: o.glyphP, glyphT: moving && o.glyphP > 0 ? ANIM.time : null,
     chaosBase: moving && nodes !== keep[0] ? keep[0] : null
@@ -301,6 +304,7 @@ function animClocks(o, gap, dt) {
   ANIM.lfTime += dt * o.lfSpd;
   ANIM.sunTime += dt * o.sunSpd;
   ANIM.rpTime += dt * o.rpSpd;
+  ANIM.fuTime += dt * o.fuSpd;
   ANIM.spTime += dt * o.spSpd;
   if (o.seasons) ANIM.ssTime += dt * o.ssSpd;
   ANIM.brTime += dt * o.brSpd;
@@ -308,7 +312,7 @@ function animClocks(o, gap, dt) {
   ANIM.brAmp = Math.max(0, Math.min(1, ANIM.brAmp + (on ? 1 : -1) * dt / BR_FADE));
   // Layer 2's clocks run at its own speeds (the same as Layer 1's unless they differ)
   const o2 = animO2(), c2 = ANIM.clk2;
-  c2.tw += dt * o2.twRate; c2.lf += dt * o2.lfSpd; c2.sun += dt * o2.sunSpd; c2.rp += dt * o2.rpSpd; c2.br += dt * o2.brSpd;
+  c2.tw += dt * o2.twRate; c2.lf += dt * o2.lfSpd; c2.sun += dt * o2.sunSpd; c2.rp += dt * o2.rpSpd; c2.br += dt * o2.brSpd; c2.fu += dt * o2.fuSpd;
   const on2 = o2.breathe && modeOn(BREATHE_MODES, 1) && !ANIM.drawHeavy;
   ANIM.brAmp2 = Math.max(0, Math.min(1, ANIM.brAmp2 + (on2 ? 1 : -1) * dt / BR_FADE));
   if (gap > 0) ANIM.blinkTime += Math.min(DT_MAX, gap / 1000);
@@ -362,7 +366,7 @@ function animRerecord(o, t, now) {
   const jumpyMode = modeOn(DRIFT_JUMPY);
   const jumpy = flowKF || jumpyMode || ANIM.slow;
   // Bloom: the vine's flowers move, so the recording is redone live (its layout stays)
-  const bloomLive = (o.bloom || o.seasons) && modeOn(['vine']);
+  const bloomLive = ((o.bloom || o.seasons) && modeOn(['vine'])) || (o.fuse && modeOn(['oil'], 0)) || (animO2().fuse && modeOn(['oil'], 1));
   const dewT = o.dewroll && ((S.mode === 'spiderweb' && S.dew > 0) || (S.layer && S.layer.mode === 'spiderweb' && (S.layer.dew !== undefined ? S.layer.dew : S.dew) > 0)) ? ANIM.dewTime : null;
   // Drift on a jumpy mode (no Flow, no Glitch): re-routed live, bent by the warp
   // (a mode that is only slow, not jumpy, takes cheap cached keyframes instead:
@@ -511,7 +515,7 @@ function layerFrame(base, o, li, t, clk, w, brA) {
 // ANIM.hueFilter and ANIM.hpos. Returns Breathing's clock.
 function animFrame(o, t, { items, np, pulse }, wind) {
   const base = { items, pulse, spin: o.spin ? ANIM.spTime * SPIN_RATE : 0, np };
-  const c1 = { tw: ANIM.twTime, lf: ANIM.lfTime, sun: ANIM.sunTime, rp: ANIM.rpTime, br: ANIM.brTime };
+  const c1 = { tw: ANIM.twTime, lf: ANIM.lfTime, sun: ANIM.sunTime, rp: ANIM.rpTime, br: ANIM.brTime, fu: ANIM.fuTime };
   const F = layerFrame(base, o, 0, t, c1, wind.m, ANIM.brAmp);
   F.l2 = layerFrame(base, animO2(), 1, t, ANIM.clk2, wind.l, ANIM.brAmp2);
   ANIM.frame = F;
@@ -629,6 +633,7 @@ function animFresh() {
   ANIM.resFloor = 0; ANIM.resTry = null;        // whether lowering the resolution helps: judged afresh
   ANIM.ssTime = 0;                              // Seasons start from the design's own season
   ANIM.rpTime = 0; ANIM.clk2.rp = 0;            // Ripples start from the still's rings
+  ANIM.fuTime = 0; ANIM.clk2.fu = 0;            // Fuse starts from the still's drops
 }
 function setPlaying(on, freeze = true) {
   if (on) endAnimHint();                       // the first-visit note pointing at Animate
@@ -681,14 +686,14 @@ const MODE_INFO = {
   vine: ['Climbing vines: stems wave between the nodes, shoots curl off them with leaves, buds, tendrils and flowers, and every node blooms.', ['wind', 'bloom', 'draw']],
   glass: ['Coloured cathedral glass in dark lead: a jewel mosaic, Tiffany flowers and leaves, or a rose window on every node.', ['sun', 'draw', 'drift']],
   water: ['Ripples on water: rings spread from every node and from raindrops between them, and bend, stop or cross where they meet.', ['ripples', 'draw', 'hue']],
-  oil: ['Drops of oil floating on water: every node is a big drop, smaller drops crowd in between and fuse into blobs where they meet.', ['draw', 'pulse', 'hue']]
+  oil: ['Drops of oil floating on water: every node is a big drop, smaller drops crowd in between and fuse into blobs where they meet.', ['fuse', 'draw', 'pulse', 'hue']]
 };
 // Sliders for one effect each: [key, element id, min, max]; shown only while
 // their effect is on (syncAnimRelevance)
 const ANIM_FX_SLIDERS = [['curSpd', 'curspd', 0.25, 3], ['curRate', 'currate', 0.25, 3], ['twRate', 'twrate', 0.25, 3],
-  ['shoot', 'shoot', 0, 3], ['skRate', 'skrate', 0.25, 3], ['skSpd', 'skspd', 0.25, 3], ['lfSpd', 'lfspd', 0.25, 3], ['sunSpd', 'sunspd', 0.25, 3], ['rpSpd', 'rpspd', 0.25, 3], ['brSpd', 'brspd', 0.25, 3], ['ptRate', 'ptrate', 0.25, 3], ['ssSpd', 'ssspd', 0.25, 3], ['spSpd', 'spspd', 0.25, 4]];
-const ANIM_BOOLS = ['draw', 'drift', 'glitch', 'flow', 'dewroll', 'blink', 'wind', 'bloom', 'rings', 'current', 'twinkle', 'strikes', 'life', 'sun', 'ripples', 'breathe', 'petals', 'seasons', 'morph', 'spin', 'pulse', 'hue'];
-const ANIM_NAMES = { draw: 'Draw on', drift: 'Drift', glitch: 'Glitch', flow: 'Flow', dewroll: 'Rolling dew', blink: 'Blink', wind: 'Wind', bloom: 'Bloom', rings: 'Turning rings', current: 'Current', twinkle: 'Twinkle', strikes: 'Strikes', life: 'Life', sun: 'Sunlight', ripples: 'Ripples', breathe: 'Breathing', petals: 'Falling petals', seasons: 'Seasons', morph: 'Morph seeds',
+  ['shoot', 'shoot', 0, 3], ['skRate', 'skrate', 0.25, 3], ['skSpd', 'skspd', 0.25, 3], ['lfSpd', 'lfspd', 0.25, 3], ['sunSpd', 'sunspd', 0.25, 3], ['rpSpd', 'rpspd', 0.25, 3], ['fuSpd', 'fuspd', 0.25, 3], ['brSpd', 'brspd', 0.25, 3], ['ptRate', 'ptrate', 0.25, 3], ['ssSpd', 'ssspd', 0.25, 3], ['spSpd', 'spspd', 0.25, 4]];
+const ANIM_BOOLS = ['draw', 'drift', 'glitch', 'flow', 'dewroll', 'blink', 'wind', 'bloom', 'rings', 'current', 'twinkle', 'strikes', 'life', 'sun', 'ripples', 'fuse', 'breathe', 'petals', 'seasons', 'morph', 'spin', 'pulse', 'hue'];
+const ANIM_NAMES = { draw: 'Draw on', drift: 'Drift', glitch: 'Glitch', flow: 'Flow', dewroll: 'Rolling dew', blink: 'Blink', wind: 'Wind', bloom: 'Bloom', rings: 'Turning rings', current: 'Current', twinkle: 'Twinkle', strikes: 'Strikes', life: 'Life', sun: 'Sunlight', ripples: 'Ripples', fuse: 'Fuse', breathe: 'Breathing', petals: 'Falling petals', seasons: 'Seasons', morph: 'Morph seeds',
   spin: 'Spin', pulse: 'Pulse', hue: 'Colour cycle', swap: 'Symbol swap (with Flow)' };
 const MODE_NAME = m => { const o = document.querySelector(`#mode option[value="${m}"]`); return o ? o.textContent : m; };
 // The Microscope's text depends on the specimen of the layer it is on
@@ -761,11 +766,11 @@ function syncAnimRelevance() {
     show('blink', eyesOf(li)); show('wind', WIND_MODES.includes(m)); show('rings', m === 'arcane');
     show('current', CURRENT_MODES.includes(m)); show('twinkle', TWINKLE_MODES.includes(m));
     show('strikes', STRIKE_MODES.includes(m)); show('life', LIFE_MODES.includes(m)); show('sun', SUN_MODES.includes(m));
-    show('breathe', BREATHE_MODES.includes(m)); show('ripples', m === 'water'); show('petals', PETAL_MODES.includes(m));
+    show('breathe', BREATHE_MODES.includes(m)); show('ripples', m === 'water'); show('fuse', m === 'oil'); show('petals', PETAL_MODES.includes(m));
     const fxOn = { cur: ol.current && CURRENT_MODES.includes(m), tw: ol.twinkle && TWINKLE_MODES.includes(m),
       sk: ol.strikes && STRIKE_MODES.includes(m), lf: ol.life && LIFE_MODES.includes(m), su: ol.sun && SUN_MODES.includes(m),
-      rp: ol.ripples && m === 'water', br: ol.breathe && BREATHE_MODES.includes(m), pt: ol.petals && PETAL_MODES.includes(m) };
-    [['curspd', 'cur'], ['currate', 'cur'], ['twrate', 'tw'], ['shoot', 'tw'], ['skrate', 'sk'], ['skspd', 'sk'], ['lfspd', 'lf'], ['sunspd', 'su'], ['rpspd', 'rp'], ['rpstyle', 'rp'], ['brspd', 'br'], ['ptrate', 'pt']]
+      rp: ol.ripples && m === 'water', fu: ol.fuse && m === 'oil', br: ol.breathe && BREATHE_MODES.includes(m), pt: ol.petals && PETAL_MODES.includes(m) };
+    [['curspd', 'cur'], ['currate', 'cur'], ['twrate', 'tw'], ['shoot', 'tw'], ['skrate', 'sk'], ['skspd', 'sk'], ['lfspd', 'lf'], ['sunspd', 'su'], ['rpspd', 'rp'], ['rpstyle', 'rp'], ['fuspd', 'fu'], ['brspd', 'br'], ['ptrate', 'pt']]
       .forEach(([id, fx]) => $(anId(id + '-row', li)).classList.toggle('hidden', !fxOn[fx]));
   });
   // the whole-design block
@@ -978,8 +983,8 @@ function animSave() { return { ...ANIM.opts, layer2: { ...ANIM.opts2 } }; }
 // ANIM.opts2 only where they differ from ANIM.opts.
 // (Drift, Glitch, Flow, Morph, Spin, Colour cycle, Rolling dew, Bloom and
 // Seasons are not per layer yet: they are in the Whole design block.)
-const ANIM_L_KEYS = ['draw', 'pulse', 'blink', 'wind', 'rings', 'current', 'twinkle', 'strikes', 'life', 'sun', 'ripples', 'breathe', 'petals', 'rpDrip',
-  'curSpd', 'curRate', 'twRate', 'shoot', 'skRate', 'skSpd', 'lfSpd', 'sunSpd', 'rpSpd', 'brSpd', 'ptRate'];
+const ANIM_L_KEYS = ['draw', 'pulse', 'blink', 'wind', 'rings', 'current', 'twinkle', 'strikes', 'life', 'sun', 'ripples', 'fuse', 'breathe', 'petals', 'rpDrip',
+  'curSpd', 'curRate', 'twRate', 'shoot', 'skRate', 'skSpd', 'lfSpd', 'sunSpd', 'rpSpd', 'fuSpd', 'brSpd', 'ptRate'];
 const ANIM_L_BOOLS = ANIM_BOOLS.filter(k => ANIM_L_KEYS.includes(k));
 const ANIM_L_SLIDERS = ANIM_FX_SLIDERS.filter(f => ANIM_L_KEYS.includes(f[0]));
 // sc: 'both' (a global control, or a design without Layer 2), 'l1' or 'l2'
@@ -996,8 +1001,8 @@ function swapLayerAnim() {
   const o = ANIM.opts, b = animO2(), o2 = {};
   ANIM_L_KEYS.forEach(k => { const a = o[k]; o[k] = b[k]; if (a !== b[k]) o2[k] = a; });
   ANIM.opts2 = o2;
-  const c = ANIM.clk2, t = { tw: ANIM.twTime, lf: ANIM.lfTime, sun: ANIM.sunTime, rp: ANIM.rpTime, br: ANIM.brTime };
-  ANIM.twTime = c.tw; ANIM.lfTime = c.lf; ANIM.sunTime = c.sun; ANIM.rpTime = c.rp; ANIM.brTime = c.br;
+  const c = ANIM.clk2, t = { tw: ANIM.twTime, lf: ANIM.lfTime, sun: ANIM.sunTime, rp: ANIM.rpTime, br: ANIM.brTime, fu: ANIM.fuTime };
+  ANIM.twTime = c.tw; ANIM.lfTime = c.lf; ANIM.sunTime = c.sun; ANIM.rpTime = c.rp; ANIM.brTime = c.br; ANIM.fuTime = c.fu;
   Object.assign(c, t);
   [ANIM.brAmp, ANIM.brAmp2] = [ANIM.brAmp2, ANIM.brAmp];
   syncAnimControls();
