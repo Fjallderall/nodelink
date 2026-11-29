@@ -430,6 +430,8 @@ function syncVals() {
   document.getElementById('vine-cg').classList.toggle('hidden', m !== 'vine');
   document.getElementById('glass-cg').classList.toggle('hidden', m !== 'glass');
   document.getElementById('water-cg').classList.toggle('hidden', m !== 'water');
+  document.getElementById('oil-cg').classList.toggle('hidden', m !== 'oil');
+  document.getElementById('v-oil-merge').textContent = sanOil(lget('oil')).merge;
   document.getElementById('v-water-spacing').textContent = sanWater(lget('water')).spacing;
   document.getElementById('v-water-drops').textContent = sanWater(lget('water')).drops;
   document.getElementById('v-vine-leaves').textContent = lget('vine').leaves;
@@ -547,6 +549,9 @@ function syncControls() {
   document.getElementById('water-meet').value = wo.meet;
   document.getElementById('water-spacing').value = wo.spacing;
   document.getElementById('water-drops').value = wo.drops;
+  const oo = sanOil(lget('oil'));
+  document.getElementById('oil-merge').value = oo.merge;
+  document.getElementById('oil-rings').checked = oo.rings;
   document.getElementById('chaos-style').value = ch.style;
   document.getElementById('chaos-frames').checked = ch.frames;
   document.getElementById('chaos-links').checked = ch.links;
@@ -683,7 +688,7 @@ function updateExportReadout() {
 // ── SHELL: tabs, toolbar, export drawer, shortcuts ─────────────────────────
 // Layout state of the page itself (tab, drawer, folded menu), saved in LS_UI.
 const LS_UI = 'nodelink.ui';
-const APP_VERSION = 'Phase 52h (26-11-2026)';   // shown in About; update with every published phase
+const APP_VERSION = 'Phase 52i (30-11-2026)';   // shown in About; update with every published phase
 // About or the loop video's progress is open: no shortcuts
 function modalOpen() { return document.getElementById('about').open || document.getElementById('loop-dlg').open; }
 function setTab(name) {
@@ -1064,6 +1069,8 @@ function bindModeOptions() {
   optCtl('water-meet', 'water', 'meet', 'sel');
   optCtl('water-spacing', 'water', 'spacing', 'num');
   optCtl('water-drops', 'water', 'drops', 'num');
+  optCtl('oil-merge', 'oil', 'merge', 'num');
+  optCtl('oil-rings', 'oil', 'rings', 'check');
 
   document.getElementById('curved').addEventListener('change', e => {
     lset('curved', e.target.checked);
