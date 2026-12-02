@@ -71,6 +71,14 @@ SCEN_EXTRA = {
     'drift-l1': "S.mode='pcb'; S.layer={mode:'nebula',density:4,weight:0.8,strength:70}; Object.assign(ANIM.opts,{drift:true,draw:false,pulse:false}); Object.assign(ANIM.opts2,{drift:false});",
     'drift-l2': "S.mode='pcb'; S.layer={mode:'nebula',density:4,weight:0.8,strength:70}; Object.assign(ANIM.opts,{drift:false,draw:false,pulse:false}); Object.assign(ANIM.opts2,{drift:true});",
     'drift-smooth-l2': "S.mode='constellation'; S.layer={mode:'constellation',density:5,weight:0.8,strength:70}; S.seed=777; Object.assign(ANIM.opts,{drift:false,draw:false,pulse:false}); Object.assign(ANIM.opts2,{drift:true});",
+    # Phase 56: Glitch, Flow, Rolling dew, Bloom, Seasons per layer
+    'glitch-l1': "S.mode='pcb'; S.layer={mode:'nebula',density:4,weight:0.8,strength:70}; Object.assign(ANIM.opts,{drift:false,draw:false,pulse:false,glitch:true}); Object.assign(ANIM.opts2,{glitch:false});",
+    'glitch-l2': "S.mode='pcb'; S.layer={mode:'nebula',density:4,weight:0.8,strength:70}; Object.assign(ANIM.opts,{drift:false,draw:false,pulse:false,glitch:false}); Object.assign(ANIM.opts2,{glitch:true});",
+    'flow-l1': "S.mode='pcb'; S.layer={mode:'nebula',density:4,weight:0.8,strength:70}; Object.assign(ANIM.opts,{drift:false,draw:false,pulse:false,flow:true}); Object.assign(ANIM.opts2,{flow:false});",
+    'flow-l2': "S.mode='pcb'; S.layer={mode:'nebula',density:4,weight:0.8,strength:70}; Object.assign(ANIM.opts,{drift:false,draw:false,pulse:false,flow:false}); Object.assign(ANIM.opts2,{flow:true});",
+    'bloom-l2': "S.vine={leaves:150,flowers:90,leaf:'mixed',bloom:'mixed',tendrils:true,veins:true,season:'spring'}; S.mode='pcb'; S.layer={mode:'vine',density:4,weight:0.8,strength:70}; Object.assign(ANIM.opts,{drift:false,draw:false,pulse:false,bloom:false}); Object.assign(ANIM.opts2,{bloom:true});",
+    'seasons-l1': "S.vine={leaves:150,flowers:90,leaf:'mixed',bloom:'mixed',tendrils:true,veins:true,season:'spring'}; S.mode='vine'; S.layer={mode:'vine',density:4,weight:0.8,strength:70}; S.seed=321; Object.assign(ANIM.opts,{drift:false,draw:false,pulse:false,seasons:true}); Object.assign(ANIM.opts2,{seasons:false});",
+    'dew-l2': "S.mode='pcb'; S.layer={mode:'spiderweb',density:4,weight:0.8,strength:70}; S.dew=60; Object.assign(ANIM.opts,{drift:false,draw:false,pulse:false,dewroll:false}); Object.assign(ANIM.opts2,{dewroll:true});",
 }
 if len(sys.argv) > 3 and sys.argv[3] == 'extra': SCEN = SCEN_EXTRA
 

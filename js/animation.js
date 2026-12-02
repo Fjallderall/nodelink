@@ -167,8 +167,16 @@ const HUE_RATE = 24;            // degrees/s of Colour cycle
 // Where the node markers are drawn: drifting along while playing
 function shownNodes() { return ((ANIM.playing || ANIM.frozen) && ANIM.hpos && ANIM.hpos.length === S.nodes.length) ? ANIM.hpos : S.nodes; }
 
-// Whether a layer's nodes wander: its own Drift (Phase 53), or Glitch / Flow (global)
-function animDrifts(li) { return !!((li ? animO2() : ANIM.opts).drift || ANIM.opts.glitch || ANIM.opts.flow); }
+// Whether a layer's nodes wander: its own Drift, Glitch or Flow
+function animDrifts(li) { const o = li ? animO2() : ANIM.opts; return !!(o.drift || o.glitch || o.flow); }
+// Glitch / Flow on either layer: the live re-record and the keyframes are shared (the two exclude each other)
+function animGlitch() { return !!(ANIM.opts.glitch || animO2().glitch); }
+function animFlow() { return !!(ANIM.opts.flow || animO2().flow); }
+// Rolling dew runs on a layer that is a Spiderweb with dew
+function dewOn(li) {
+  const ol = li ? animO2() : ANIM.opts;
+  return !!(ol.dewroll && (li ? S.layer.mode === 'spiderweb' && (S.layer.dew !== undefined ? S.layer.dew : S.dew) > 0 : S.mode === 'spiderweb' && S.dew > 0));
+}
 // Layer 2's nodes: the same array as Layer 1's unless only one of them drifts
 function animNodes2(t, n1) { return animDrifts(1) === animDrifts(0) ? n1 : animNodes(t, 1); }
 function animNodes(t, li = 0) {
@@ -189,13 +197,13 @@ function animRecord(nodes, seed, t = null, nodes2 = nodes) {
   S.nodes = nodes; S.seed = seed;
   // A Layer 2 with its own seed moves on by the same step (morph)
   if (keep[2] !== undefined) S.layer.seed = (keep[2] + (seed - keep[1] + 1000000) % 1000000) % 1000000;
-  const o = ANIM.opts, moving = ANIM.playing && (o.drift || animO2().drift || o.flow || o.glitch);
+  const o = ANIM.opts, o2 = animO2(), moving = ANIM.playing && (animDrifts(0) || animDrifts(1));
   const live = {
-    ...REC_STILL, dewT: t, nodesL: nodes2 !== nodes ? nodes2 : null,   // Layer 2's own node positions (Drift on one layer only)
-    bloomT: ANIM.playing && o.bloom ? ANIM.time : null,
+    ...REC_STILL, dewT: dewOn(0) ? t : null, dewT2: dewOn(1) ? t : null, nodesL: nodes2 !== nodes ? nodes2 : null,   // Layer 2's own node positions (Drift on one layer only)
+    bloomT: ANIM.playing && o.bloom ? ANIM.time : null, bloomT2: ANIM.playing && o2.bloom ? ANIM.time : null,
     oilT: ANIM.playing && o.fuse && modeOn(['oil'], 0) ? ANIM.fuTime : null,
-    oilT2: ANIM.playing && animO2().fuse && modeOn(['oil'], 1) ? ANIM.clk2.fu : null,
-    seasonT: ANIM.playing && o.seasons ? ANIM.ssTime / SEASON_S : null,
+    oilT2: ANIM.playing && o2.fuse && modeOn(['oil'], 1) ? ANIM.clk2.fu : null,
+    seasonT: ANIM.playing && o.seasons ? ANIM.ssTime / SEASON_S : null, seasonT2: ANIM.playing && o2.seasons ? ANIM.ssTime / SEASON_S : null,
     glyphP: o.glyphP, glyphT: moving && o.glyphP > 0 ? ANIM.time : null,
     chaosBase: moving && nodes !== keep[0] ? keep[0] : null
   };
@@ -255,7 +263,7 @@ function animTick(now) {
 // whatever the frame rate, and says what would bring live drift back.
 function driftNoteText() {
   const o = ANIM.opts, o2 = animO2();
-  if (!(o.drift || o2.drift) || o.flow || o.glitch || !(ANIM.drawHeavy || ANIM.heavy)) return '';
+  if (!(o.drift || o2.drift) || animFlow() || animGlitch() || !(ANIM.drawHeavy || ANIM.heavy)) return '';
   const modes = [o.drift && S.mode, o2.drift && S.layer && S.layer.mode].filter(m => m && DRIFT_JUMPY.includes(m) && !DRIFT_BEND.includes(m));
   if (!modes.length) return '';
   const n = symCopies().length, l2 = S.layer && S.layer.mode && S.layer.mode !== 'none';
@@ -310,7 +318,7 @@ function animClocks(o, gap, dt) {
   ANIM.rpTime += dt * o.rpSpd;
   ANIM.fuTime += dt * o.fuSpd;
   ANIM.spTime += dt * o.spSpd;
-  if (o.seasons) ANIM.ssTime += dt * o.ssSpd;
+  if (o.seasons || animO2().seasons) ANIM.ssTime += dt * o.ssSpd;
   ANIM.brTime += dt * o.brSpd;
   const on = o.breathe && modeOn(BREATHE_MODES, 0) && !ANIM.drawHeavy;
   ANIM.brAmp = Math.max(0, Math.min(1, ANIM.brAmp + (on ? 1 : -1) * dt / BR_FADE));
@@ -346,14 +354,14 @@ function animAnyDraw() { return ANIM.opts.draw || animO2().draw; }
 // With Flow a keyframe crossfade is nearly always running; a morph waits for
 // it to finish (≤ FLOW_KEY s), else the half-faded keyframe drops out (pop)
 function animMorph(o, t) {
-  if (!o.morph || t < ANIM.nextMorph || (o.flow && ANIM.prev && t - ANIM.fadeAt < ANIM.fadeDur)) return;
+  if (!o.morph || t < ANIM.nextMorph || (animFlow() && ANIM.prev && t - ANIM.fadeAt < ANIM.fadeDur)) return;
   if (ANIM.cur) {
     ANIM.prev = ANIM.cur; ANIM.prevBase = ANIM.curBase; ANIM.prevBase2 = ANIM.curBase2; ANIM.fadeAt = t; ANIM.prevMorph = true;
-    if (o.flow) { ANIM.fadeDur = FLOW_MORPH; ANIM.prevKey = true; }
+    if (animFlow()) { ANIM.fadeDur = FLOW_MORPH; ANIM.prevKey = true; }
     else { ANIM.fadeDur = animAnyDraw() ? ANIM_DRAW : ANIM_XFADE; ANIM.prevKey = false; }
   }
   ANIM.seedOff++;
-  if (!o.flow) ANIM.cycleAt = t;
+  if (!animFlow()) ANIM.cycleAt = t;
   ANIM.nextMorph = t + ANIM_MORPH;
   ANIM.curKey = '';
 }
@@ -366,21 +374,23 @@ function animRerecord(o, t, now) {
   // Flow never redraws live: every mode takes keyframes and dissolves between
   // them (live re-layout shimmers in arcane, stained, spiderweb, nebula, and
   // constellation links pop). Rolling dew still moves on the keyframe's nodes.
-  const flowKF = o.flow && !o.glitch;
+  const aFlow = animFlow(), aGlitch = animGlitch();
+  const flowKF = aFlow && !aGlitch;
   // Drift per layer: a layer that does not drift stays at the base nodes and is not bent
   const dr1 = animDrifts(0), dr2 = animDrifts(1), anyDrift = !!(o.drift || animO2().drift);
   const jumpyMode = (dr1 && modeOn(DRIFT_JUMPY, 0)) || (dr2 && modeOn(DRIFT_JUMPY, 1));
   const recNodes = () => { const n1 = animNodes(t); return [n1, animNodes2(t, n1)]; };
   const jumpy = flowKF || jumpyMode || ANIM.slow;
   // Bloom: the vine's flowers move, so the recording is redone live (its layout stays)
-  const bloomLive = ((o.bloom || o.seasons) && modeOn(['vine'])) || (o.fuse && modeOn(['oil'], 0)) || (animO2().fuse && modeOn(['oil'], 1));
-  const dewT = o.dewroll && ((S.mode === 'spiderweb' && S.dew > 0) || (S.layer && S.layer.mode === 'spiderweb' && (S.layer.dew !== undefined ? S.layer.dew : S.dew) > 0)) ? ANIM.dewTime : null;
+  const o2 = animO2();
+  const bloomLive = ((o.bloom || o.seasons) && modeOn(['vine'], 0)) || ((o2.bloom || o2.seasons) && modeOn(['vine'], 1)) || (o.fuse && modeOn(['oil'], 0)) || (o2.fuse && modeOn(['oil'], 1));
+  const dewT = dewOn(0) || dewOn(1) ? ANIM.dewTime : null;
   // Drift on a jumpy mode (no Flow, no Glitch): re-routed live, bent by the warp
   // (a mode that is only slow, not jumpy, takes cheap cached keyframes instead:
   // bending its many recordings every frame costs more than it saves)
   const symKey = JSON.stringify(S.sym);
   if (ANIM.symKey !== symKey) { if (ANIM.symKey !== '') driftRetry(); ANIM.symKey = symKey; }
-  const warp = jumpyMode && anyDrift && !o.flow && !o.glitch && !ANIM.heavy && !ANIM.drawHeavy;
+  const warp = jumpyMode && anyDrift && !aFlow && !aGlitch && !ANIM.heavy && !ANIM.drawHeavy;
   if (!warp) ANIM.trail = [];
   // A smooth mode that is only slow on this device (nebula, microscope on a
   // phone): drift takes keyframes as often as the device allows and is always
@@ -417,19 +427,19 @@ function animRerecord(o, t, now) {
     const rm = animNow() - r0;
     ANIM.recMs = ANIM.recMs ? ANIM.recMs * 0.7 + rm * 0.3 : rm;
     ANIM.recAt = animNow();
-  } else if ((o.glitch || ((anyDrift || o.flow) && !jumpy) || dewT !== null || bloomLive) && now - ANIM.recAt > Math.max(LIVE_REC_MIN, ANIM.recEMA * LIVE_REC_K) &&
+  } else if ((aGlitch || ((anyDrift || aFlow) && !jumpy) || dewT !== null || bloomLive) && now - ANIM.recAt > Math.max(LIVE_REC_MIN, ANIM.recEMA * LIVE_REC_K) &&
              !(flowKF && t - ANIM.keyAt > FLOW_KEY)) {
     // (a bent-only drift re-records at its base: the warp moves it)
-    const [n1, n2] = flowKF || (jumpy && !o.glitch && (!warp || driftBendOnly())) ? [ANIM.curBase, ANIM.curBase2] : recNodes();
+    const [n1, n2] = flowKF || (jumpy && !aGlitch && (!warp || driftBendOnly())) ? [ANIM.curBase, ANIM.curBase2] : recNodes();
     ANIM.cur = animRecord(n1, seed, dewT, n2);
     ANIM.recAt = now;
-  } else if (jumpy && !o.glitch && !warp && (o.flow || anyDrift) &&
-             (o.flow ? t - ANIM.keyAt > FLOW_KEY && !(ANIM.prev && ANIM.prevMorph)
+  } else if (jumpy && !aGlitch && !warp && (aFlow || anyDrift) &&
+             (aFlow ? t - ANIM.keyAt > FLOW_KEY && !(ANIM.prev && ANIM.prevMorph)
               : slowOnly ? t - ANIM.keyAt > slowKey && !(ANIM.prev && ANIM.prevMorph)
               : !ANIM.prev && t - ANIM.keyAt > DRIFT_KEY)) {
     // Flow: a keyframe may replace a finished or keyframe crossfade, never a running morph fade
     ANIM.prev = ANIM.cur; ANIM.prevBase = ANIM.curBase; ANIM.prevBase2 = ANIM.curBase2; ANIM.fadeAt = t; ANIM.prevKey = true; ANIM.prevMorph = false;
-    ANIM.fadeDur = o.flow ? FLOW_KEY : slowOnly ? slowKey : DRIFT_XFADE;
+    ANIM.fadeDur = aFlow ? FLOW_KEY : slowOnly ? slowKey : DRIFT_XFADE;
     [ANIM.curBase, ANIM.curBase2] = recNodes();
     ANIM.cur = animRecord(ANIM.curBase, seed, dewT, ANIM.curBase2);
     ANIM.recAt = now; ANIM.keyAt = t;
@@ -447,7 +457,7 @@ function animItems(o, t, now, warp) {
   let prog = 1, np = null;
   if (o.draw || o2.draw) {
     const ct = t - ANIM.cycleAt;
-    if (o.morph || o.flow) { const u = Math.min(1, ct / ANIM_DRAW); prog = u * u * (3 - 2 * u); }
+    if (o.morph || animFlow()) { const u = Math.min(1, ct / ANIM_DRAW); prog = u * u * (3 - 2 * u); }
     else {
       np = nodeDrawStep(S.nodes.length, ct);
       prog = 0;                                              // drawing (per node)
@@ -459,20 +469,24 @@ function animItems(o, t, now, warp) {
   const mk = (dl, a1, a2, p, extra) => ({ dl, alpha: a1, alpha2: a2, prog: o.draw ? p : 1, prog2: o2.draw ? p : 1, ...extra });
   // Crossfade out the previous design (morph, or a drift keyframe). A drift
   // keyframe also fades the new one in and keeps the draw-on progress.
-  let curIn = 1;
+  let curIn = 1, curIn2 = 1;
+  // A keyframe crossfade only dissolves the layers that move; one that stays still is drawn from the new recording
+  const dr1k = animDrifts(0), dr2k = animDrifts(1);
   if (ANIM.prev) {
     const f = (t - ANIM.fadeAt) / ANIM.fadeDur;
     if (f >= 1) { ANIM.prev = null; ANIM.prevMorph = false; }
     else if (ANIM.prevKey) {
       const e = f * f * (3 - 2 * f);
       curIn = Math.min(1, e * XF_K);
-      const pa = Math.min(1, (1 - e) * XF_K);
-      items.push(mk(ANIM.prev, pa, pa, prog));
+      const pa = Math.min(1, (1 - e) * XF_K), still = !ANIM.prevMorph;
+      curIn2 = still && !dr2k ? 1 : curIn;
+      if (still && !dr1k) curIn = 1;
+      items.push(mk(ANIM.prev, still && !dr1k ? 0 : pa, still && !dr2k ? 0 : pa, prog));
     } else items.push(mk(ANIM.prev, 1 - f, 1 - f, 1));
   }
   const pulse = o.pulse || o2.pulse ? 0.5 + 0.5 * Math.sin(t * PULSE_RATE) : 0;
   const curA = curIn * (o.pulse ? 0.7 + 0.3 * pulse : 1);   // dims to 70% at the trough
-  const curA2 = curIn * (o2.pulse ? 0.7 + 0.3 * pulse : 1);
+  const curA2 = curIn2 * (o2.pulse ? 0.7 + 0.3 * pulse : 1);
   if (!warp) { items.push(mk(ANIM.cur, curA, curA2, prog)); return { items, np, pulse }; }
   // Older recordings dissolve away underneath, each bent from where it was recorded
   const nowN = animNodes(t), nowN2 = animNodes2(t, nowN), dr1 = animDrifts(0), dr2 = animDrifts(1);
@@ -483,7 +497,7 @@ function animItems(o, t, now, warp) {
   ANIM.trail = ANIM.trail.filter(tr => now - tr.at < life);
   ANIM.trail.forEach(tr => {
     const f = 1 - (now - tr.at) / life;
-    items.push(mk(tr.dl, curA * TRAIL_ALPHA * f * f, curA2 * TRAIL_ALPHA * f * f, prog, wps(tr.base, tr.base2)));
+    items.push(mk(tr.dl, dr1 ? curA * TRAIL_ALPHA * f * f : 0, dr2 ? curA2 * TRAIL_ALPHA * f * f : 0, prog, wps(tr.base, tr.base2)));
   });
   items.push(mk(ANIM.cur, curA, curA2, prog, wps(ANIM.curBase, ANIM.curBase2)));
   return { items, np, pulse };
@@ -519,7 +533,7 @@ function layerFrame(base, o, li, t, clk, w, brA) {
     rp: o.ripples && modeOn(['water'], li) ? clk.rp : null, rpDrip: o.rpDrip,
     br: brA > 0 ? clk.br : null, brA: smooth01(brA),
     pt: o.petals && modeOn(PETAL_MODES, li) ? t : null, ptWind: w,
-    ys: o.seasons && modeOn(['vine']) ? ANIM.ssTime / SEASON_S : null };
+    ys: o.seasons && modeOn(['vine'], li) ? ANIM.ssTime / SEASON_S : null };
 }
 // ANIM.frame (what replayAnim draws: the items and each effect's clock, null
 // when off; ANIM.frame.l2 is Layer 2's own copy of the effect fields),
@@ -569,9 +583,9 @@ function fpsTips() {
   const o = ANIM.opts, o2 = animO2(), out = [], n = symCopies().length;
   const modes = [S.mode, S.layer.mode].filter(m => m && m !== 'none');
   const jumpy = [o.drift && S.mode, o2.drift && S.layer.mode].some(m => m && DRIFT_JUMPY.includes(m) && !DRIFT_BEND.includes(m));
-  if (o.glitch) out.push('<b>Glitch</b> redraws the whole design every frame: turn it off, or use Drift.');
+  if (animGlitch()) out.push('<b>Glitch</b> redraws the whole design every frame: turn it off, or use Drift.');
   if (n >= 6) out.push(`<b>Symmetry</b> draws the design ${n} times${S.sym.mirror ? ' (Mirror doubles it)' : ''}: fewer copies is the biggest saving.`);
-  if ((o.drift || o2.drift) && !o.flow && !o.glitch && jumpy && !ANIM.drawHeavy && !ANIM.heavy)
+  if ((o.drift || o2.drift) && !animFlow() && !animGlitch() && jumpy && !ANIM.drawHeavy && !ANIM.heavy)
     out.push(`<b>Drift</b> re-routes ${[o.drift && S.mode, o2.drift && S.layer.mode].filter(m => DRIFT_JUMPY.includes(m) && !DRIFT_BEND.includes(m)).map(MODE_NAME).join(' and ')} live: <b>Flow</b> crossfades between still layouts instead.`);
   if (o.pulse || o2.pulse) out.push('<b>Pulse</b> changes the line width every frame, so nothing can be reused: turn it off.');
   if (o.draw || o2.draw) out.push('<b>Draw on</b> draws the design afresh every frame: always while it loops per node, until complete with Flow or Morph.');
@@ -762,9 +776,10 @@ function syncAnimRelevance() {
   const hasL2 = hasLayer2();
   const o = ANIM.opts, o2 = animO2();
   const modesAll = [S.mode, S.layer.mode];
-  const moving = o.drift || o2.drift || o.flow || o.glitch;
+  const moving = animDrifts(0) || animDrifts(1);
   $('an-global-h').classList.toggle('hidden', !hasL2);
   // one section per layer; with a single layer it has no heading
+  const dewOf = li => li === 1 ? S.mode === 'spiderweb' && S.dew > 0 : S.layer.mode === 'spiderweb' && (S.layer.dew !== undefined ? S.layer.dew : S.dew) > 0;
   const eyesOf = li => li === 1 ? S.mode === 'microscope' && (S.micro || {}).specimen === 'organisms'
     : S.layer.mode === 'microscope' && ((S.layer.micro || S.micro || {}).specimen === 'organisms');
   [1, 2].forEach(li => {
@@ -777,6 +792,7 @@ function syncAnimRelevance() {
     show('blink', eyesOf(li)); show('wind', WIND_MODES.includes(m)); show('rings', m === 'arcane');
     show('current', CURRENT_MODES.includes(m)); show('twinkle', TWINKLE_MODES.includes(m));
     show('strikes', STRIKE_MODES.includes(m)); show('life', LIFE_MODES.includes(m)); show('sun', SUN_MODES.includes(m));
+    show('dewroll', dewOf(li)); show('bloom', m === 'vine'); show('seasons', m === 'vine');
     show('breathe', BREATHE_MODES.includes(m)); show('ripples', m === 'water'); show('fuse', m === 'oil'); show('petals', PETAL_MODES.includes(m));
     const fxOn = { cur: ol.current && CURRENT_MODES.includes(m), tw: ol.twinkle && TWINKLE_MODES.includes(m),
       sk: ol.strikes && STRIKE_MODES.includes(m), lf: ol.life && LIFE_MODES.includes(m), su: ol.sun && SUN_MODES.includes(m),
@@ -784,17 +800,13 @@ function syncAnimRelevance() {
     [['curspd', 'cur'], ['currate', 'cur'], ['twrate', 'tw'], ['shoot', 'tw'], ['skrate', 'sk'], ['skspd', 'sk'], ['lfspd', 'lf'], ['sunspd', 'su'], ['rpspd', 'rp'], ['rpstyle', 'rp'], ['fuspd', 'fu'], ['brspd', 'br'], ['ptrate', 'pt']]
       .forEach(([id, fx]) => $(anId(id + '-row', li)).classList.toggle('hidden', !fxOn[fx]));
   });
-  // the whole-design block
-  const layerDew = S.layer.dew !== undefined ? S.layer.dew : S.dew;
-  const dew = (S.mode === 'spiderweb' && S.dew > 0) || (S.layer.mode === 'spiderweb' && layerDew > 0);
-  $('an-dewroll').closest('label').classList.toggle('hidden', !dew);
-  $('an-dewspd-row').classList.toggle('hidden', !dew || !o.dewroll);
-  $('an-bloom').closest('label').classList.toggle('hidden', !modesAll.includes('vine'));
-  $('an-seasons').closest('label').classList.toggle('hidden', !modesAll.includes('vine'));
-  $('an-ssspd-row').classList.toggle('hidden', !(o.seasons && modesAll.includes('vine')));
+  // the whole-design block (the effects' own speeds)
+  $('an-dewspd-row').classList.toggle('hidden', !((dewOf(1) && o.dewroll) || (dewOf(2) && o2.dewroll)));
+  const vineSeas = (S.mode === 'vine' && o.seasons) || (S.layer.mode === 'vine' && o2.seasons);
+  $('an-ssspd-row').classList.toggle('hidden', !vineSeas);
   $('an-spspd-row').classList.toggle('hidden', !o.spin);
   $('an-driftamt-row').classList.toggle('hidden', !moving);
-  [1, 2].forEach(li => $(anId('drift', li)).closest('label').classList.toggle('hidden', o.flow && !o.glitch));   // Flow keyframes replace live drift
+  [1, 2].forEach(li => $(anId('drift', li)).closest('label').classList.toggle('hidden', animFlow() && !animGlitch()));   // Flow keyframes replace live drift
   $('an-glyphp-row').classList.toggle('hidden', !moving || !modesAll.some(m => m === 'chaosgate' || m === 'arcane'));
   syncModeInfo();
 }
@@ -980,11 +992,11 @@ function animConv(k, v) {
 function setAnimOpts(a) {
   if (!a || typeof a !== 'object') return;
   Object.keys(ANIM.opts).forEach(k => { if (k in a) ANIM.opts[k] = animConv(k, a[k]); });
-  if (ANIM.opts.flow && ANIM.opts.glitch) ANIM.opts.glitch = false;   // they exclude each other
   // Layer 2's own values (older files have none: both layers follow)
   Object.keys(ANIM.opts2).forEach(k => delete ANIM.opts2[k]);
   const l2 = a.layer2 && typeof a.layer2 === 'object' ? a.layer2 : {};
   ANIM_L_KEYS.forEach(k => { if (k in l2) { const v = animConv(k, l2[k]); if (v !== ANIM.opts[k]) ANIM.opts2[k] = v; } });
+  if (animFlow() && animGlitch()) { ANIM.opts.glitch = false; delete ANIM.opts2.glitch; }   // they exclude each other
 }
 // What is saved: the options plus Layer 2's own values
 function animSave() { return { ...ANIM.opts, layer2: { ...ANIM.opts2 } }; }
@@ -992,9 +1004,8 @@ function animSave() { return { ...ANIM.opts, layer2: { ...ANIM.opts2 } }; }
 // ── Per-layer animation settings. The panel has a 'Whole design' block (the
 // global controls) and one section per layer; Layer 2's values sit in
 // ANIM.opts2 only where they differ from ANIM.opts.
-// (Glitch, Flow, Morph, Spin, Colour cycle, Rolling dew, Bloom and
-// Seasons are not per layer yet: they are in the Whole design block.)
-const ANIM_L_KEYS = ['draw', 'drift', 'pulse', 'blink', 'wind', 'rings', 'current', 'twinkle', 'strikes', 'life', 'sun', 'ripples', 'fuse', 'breathe', 'petals', 'rpDrip',
+// (Morph, Spin and Colour cycle stay in the Whole design block.)
+const ANIM_L_KEYS = ['draw', 'drift', 'glitch', 'flow', 'dewroll', 'bloom', 'seasons', 'pulse', 'blink', 'wind', 'rings', 'current', 'twinkle', 'strikes', 'life', 'sun', 'ripples', 'fuse', 'breathe', 'petals', 'rpDrip',
   'curSpd', 'curRate', 'twRate', 'shoot', 'skRate', 'skSpd', 'lfSpd', 'sunSpd', 'rpSpd', 'fuSpd', 'brSpd', 'ptRate'];
 const ANIM_L_BOOLS = ANIM_BOOLS.filter(k => ANIM_L_KEYS.includes(k));
 const ANIM_L_SLIDERS = ANIM_FX_SLIDERS.filter(f => ANIM_L_KEYS.includes(f[0]));
@@ -1075,7 +1086,7 @@ function setupAnim() {
     animSet(k, e.target.checked, li ? layerScope(li) : 'both');
     // Flow and Glitch exclude each other
     const other = { flow: 'glitch', glitch: 'flow' }[k];
-    if (other && e.target.checked) { ANIM.opts[other] = false; $('an-' + other).checked = false; }
+    if (other && e.target.checked) { ANIM.opts[other] = false; delete ANIM.opts2[other]; }
     syncAnimControls();
     if (k === 'morph' || k === 'draw') { ANIM.cycleAt = ANIM.time; ANIM.nextMorph = ANIM.time + (animAnyDraw() ? ANIM_DRAW + ANIM_HOLD : ANIM_MORPH); }
     saveUi({ anim: animSave() });
