@@ -1,9 +1,21 @@
 // ── FOAM RENDERER (Organic Jitter + Dreamcatcher) ──────────────────────────
 // Used by: RENDERERS. drawJaggedThread is shared with Synaptic web.
+// renderFoam is built in stages. s is the position in the seeded random stream: the
+// bubble search consumes it and the later stages start from where it ended, so the
+// stages must keep their order (and the order of every float operation) for a seed
+// to give the same foam.
 function renderFoam(ctx, nodes, density, sigma, weight, seed) {
-    let s = seed * 999;
-    const angleVal = sigma;
+    const fm = foamFrame(nodes);
+    const { bubbles, s } = foamBubbles(fm, density, seed * 999);
+    foamMark(ctx, bubbles, nodes);
+    foamOutlines(ctx, bubbles, weight, s, sigma);
+    foamLace(ctx, bubbles, weight, s, sigma);
+    const s2 = foamAnchors(ctx, fm.sortedNodes, bubbles, weight, s, sigma);
+    foamWeaves(ctx, bubbles, weight, s2, sigma);
+}
 
+// The centre, the nodes sorted round it (the outline) and the farthest node
+function foamFrame(nodes) {
     let cx = 0;
     let cy = 0;
     nodes.forEach(a => {
@@ -22,7 +34,13 @@ function renderFoam(ctx, nodes, density, sigma, weight, seed) {
         let d = Math.hypot(a.x - cx, a.y - cy);
         if (d > maxDist) maxDist = d;
     });
+    return { cx, cy, sortedNodes, maxDist };
+}
 
+// Bubbles: random spots inside the outline (or the boundary), each as large as it
+// can be without touching another. Returns { bubbles, s } (s = the stream position).
+function foamBubbles(fm, density, s) {
+    const { cx, cy, sortedNodes, maxDist } = fm;
     let bubbles = [];
     const RG = fillRegion();
     let targetBubbles = Math.round(density * 12 * (RG ? RG.scale(maxDist * 1.1) : 1));
@@ -48,21 +66,31 @@ function renderFoam(ctx, nodes, density, sigma, weight, seed) {
             }
         }
     }
+    return { bubbles, s };
+}
 
+// Tells the display list where the bubbles are and how far from a node (Life, Drift)
+function foamMark(ctx, bubbles, nodes) {
     if (ctx.markBubbles) ctx.markBubbles(bubbles.map(b => {
         let d = Infinity;
         for (const n of nodes) d = Math.min(d, Math.hypot(b.x - n.x, b.y - n.y));
         return { x: b.x, y: b.y, r: b.r, d: isFinite(d) ? d : 0 };
     }));
+}
+
+// The bubble outlines
+function foamOutlines(ctx, bubbles, weight, s, angleVal) {
     ctx.lineWidth = weight * 2.0;
     ctx.globalAlpha = 1.0;
     for (let i = 0; i < bubbles.length; i++) {
         drawDeformedBubble(ctx, bubbles[i].x, bubbles[i].y, bubbles[i].r, s + i, angleVal);
     }
+}
 
-    // All bubble-to-bubble threads in one path: at density 7 that is ~4,500
-    // threads; stroked one by one, a frame with 16 symmetry copies took ~1 s.
-    // (Where threads cross they no longer add up: dense lace ~2% dimmer.)
+// All bubble-to-bubble threads in one path: at density 7 that is ~4,500
+// threads; stroked one by one, a frame with 16 symmetry copies took ~1 s.
+// (Where threads cross they no longer add up: dense lace ~2% dimmer.)
+function foamLace(ctx, bubbles, weight, s, angleVal) {
     ctx.lineWidth = weight * 0.5;
     ctx.globalAlpha = 0.8;
     ctx.beginPath();
@@ -88,7 +116,10 @@ function renderFoam(ctx, nodes, density, sigma, weight, seed) {
         }
     }
     ctx.stroke();
+}
 
+// Each node is tied to its three nearest bubbles. Returns the stream position after.
+function foamAnchors(ctx, sortedNodes, bubbles, weight, s, angleVal) {
     for (let a = 0; a < sortedNodes.length; a++) {
         let anc = sortedNodes[a];
         ctx.lineWidth = weight * 0.6;
@@ -104,7 +135,11 @@ function renderFoam(ctx, nodes, density, sigma, weight, seed) {
             drawJaggedThread(ctx, p1x, p1y, anc.x, anc.y, 2, s++, angleVal);
         }
     }
+    return s;
+}
 
+// Dreamcatcher weaves in the large bubbles, a single thread across some of the others
+function foamWeaves(ctx, bubbles, weight, s, angleVal) {
     ctx.lineWidth = weight * 0.35;
     ctx.globalAlpha = 0.7;
     for (let i = 0; i < bubbles.length; i++) {
