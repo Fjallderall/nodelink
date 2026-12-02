@@ -9,7 +9,9 @@ s = open(html, encoding='utf-8').read()
 srcs = re.findall(r'<script src="([^"]+)"></script>', s)
 parts = []  # (name, text)
 if srcs:
-    for f in srcs: parts.append((f, open(os.path.join(base, f), encoding='utf-8').read()))
+    for f in srcs:
+        if f == 'js/clipper.js': continue   # vendored, minified
+        parts.append((f, open(os.path.join(base, f), encoding='utf-8').read()))
 else:
     m = max(re.finditer(r'<script>(.*?)</script>', s, re.S), key=lambda x: len(x.group(1)))
     parts.append((os.path.basename(html), '\n' * s[:m.start(1)].count('\n') + m.group(1)))
@@ -21,7 +23,7 @@ open('/tmp/lint.js', 'w').write(''.join(out))
 json.dump(cmap, open('/tmp/lint.map', 'w'))
 PY
 cat > /tmp/eslint.config.mjs <<'CFG'
-const browser = { window: "readonly", document: "readonly", localStorage: "readonly", performance: "readonly", setTimeout: "readonly", clearTimeout: "readonly", requestAnimationFrame: "readonly", cancelAnimationFrame: "readonly", console: "readonly", Blob: "readonly", URL: "readonly", Worker: "readonly", DOMPoint: "readonly", DOMMatrix: "readonly", Path2D: "readonly", ResizeObserver: "readonly", matchMedia: "readonly", getComputedStyle: "readonly", postMessage: "readonly", onmessage: "readonly", screen: "readonly", createImageBitmap: "readonly", VideoEncoder: "readonly", VideoFrame: "readonly", TextEncoder: "readonly" };
+const browser = { window: "readonly", document: "readonly", localStorage: "readonly", performance: "readonly", setTimeout: "readonly", clearTimeout: "readonly", requestAnimationFrame: "readonly", cancelAnimationFrame: "readonly", console: "readonly", Blob: "readonly", URL: "readonly", Worker: "readonly", DOMPoint: "readonly", DOMMatrix: "readonly", Path2D: "readonly", ResizeObserver: "readonly", matchMedia: "readonly", getComputedStyle: "readonly", postMessage: "readonly", onmessage: "readonly", screen: "readonly", createImageBitmap: "readonly", VideoEncoder: "readonly", VideoFrame: "readonly", TextEncoder: "readonly", ClipperLib: "readonly" };
 export default [{ files: ["lint.js"], languageOptions: { ecmaVersion: 2022, sourceType: "script", globals: browser },
   rules: { "no-unused-vars": "warn", "no-unreachable": "warn", "no-undef": "error", "no-redeclare": "error" } }];
 CFG

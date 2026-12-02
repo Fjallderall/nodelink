@@ -51,6 +51,9 @@ class C2S {
         };
         this.gCount = 0;
         this.isSVG = true;
+        this.merge = false;      // true: opaque plain strokes are unioned per colour (see _mergeStroke)
+        this.mq = null;          // pending merge: Map of 'colour|alpha' → { style, alpha, polys }
+        this.mergeStats = { strokes: 0, shapes: 0, failed: 0 };
     }
 
     get lineWidth() { return this.state.lineWidth; }
@@ -132,6 +135,7 @@ class C2S {
     }
     // A group that got nothing (a layer fully clipped away, no outside colour) is left out
     endGroup() {
+        this._flushMerge();
         const tag = this.groups.pop();
         if (this.out.endsWith(tag)) this.out = this.out.slice(0, -tag.length);
         else this.out += `</g>`;
@@ -229,6 +233,7 @@ class C2S {
     // polygons and clipped as such (a second <path> with the stroke colour).
     // Dashed strokes keep the old centreline clip (outlining would lose the dashes).
     _emit(attrs, filled) {
+        this._flushMerge();
         const m = this.state.m, clips = this.state.clips;
         const subs = this.subs.filter(s => s.pts.length > 1 || (filled && s.pts.length > 2));
         const root = subs.map(s => ({ pts: s.pts.map(p => c2sXf(m, p)), closed: s.closed }));
@@ -272,6 +277,74 @@ class C2S {
         }
     }
 
+    // ── Merge lines of the same colour ──
+    // Opaque, plain strokes (no dashes, no glow, effective opacity ≥ 0.5) are outlined to polygons
+    // in root px (clipped like _emit does) and collected per colour and opacity. _flushMerge
+    // unions each collection into filled shapes. It runs before anything else is written
+    // (a fill, a faint or dashed stroke, text) and at the end of a group, so the stacking order
+    // against those is kept; only the order between merged colours follows their first stroke.
+    _mergeStroke() {
+        const st = this.state;
+        if (st.shadowBlur > 0 || (st.lineDash && st.lineDash.length)) return false;
+        const cm = /^rgba\([^)]*,\s*([\d.]+)\s*\)$/.exec(String(st.strokeStyle).trim());
+        const alpha = st.globalAlpha * (cm ? +cm[1] : 1);
+        const m = st.m, clips = st.clips;
+        const h = st.lineWidth * Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2])) / 2;
+        if (!(alpha >= 0.5) || !(h > 0)) return false;
+        const key = st.strokeStyle + '|' + st.globalAlpha;
+        let b = this.mq && this.mq.get(key);
+        if (!b) { (this.mq = this.mq || new Map()).set(key, b = { style: st.strokeStyle, alpha: st.globalAlpha, polys: [] }); }
+        const CL = ClipperLib, ip = p => ({ X: Math.round(p.x * 1000), Y: Math.round(p.y * 1000) });   // 0.001 px grid
+        const jt = { round: CL.JoinType.jtRound, miter: CL.JoinType.jtMiter, bevel: CL.JoinType.jtSquare }[st.lineJoin] ?? CL.JoinType.jtRound;
+        const off = new CL.ClipperOffset(st.miterLimit || 10, 50);          // arc tolerance 0.05 px
+        let offs = 0;
+        this.subs.forEach(s => {
+            if (s.pts.length < 2) return;
+            const r = s.pts.map(p => c2sXf(m, p));
+            const pts = s.closed ? [...r, r[0]] : r;
+            if (pts.every(p => c2sSafe(clips, p, h))) {
+                // wholly inside the clip regions: Clipper outlines the centreline itself
+                const et = s.closed ? CL.EndType.etClosedLine : ({ square: CL.EndType.etOpenSquare, butt: CL.EndType.etOpenButt }[st.lineCap] ?? CL.EndType.etOpenRound);
+                off.AddPath(r.map(ip), jt, et); offs++;
+                return;
+            }
+            // near a clip edge: outline to polygons and clip them
+            c2sOutline(pts, 0, pts.length - 1, h, st.lineCap, st.lineJoin, s.closed, st.miterLimit).forEach(pg => {
+                c2sClipPoly(pg, clips).forEach(q => {
+                    if (q.length < 3) return;
+                    const path = q.map(ip);
+                    b.polys.push(CL.Clipper.Orientation(path) ? path : path.reverse());
+                });
+            });
+        });
+        if (offs) { const sol = new CL.Paths(); off.Execute(sol, h * 1000); sol.forEach(path => b.polys.push(path)); }
+        this.mergeStats.strokes++;
+        return true;
+    }
+
+    _flushMerge() {
+        const q = this.mq;
+        if (!q) return;
+        this.mq = null;
+        const k = this.k, f = v => +(v * k).toFixed(3);
+        const ring = r => 'M' + r.map(p => f(p[0]) + ' ' + f(p[1])).join('L') + 'Z';
+        q.forEach(b => {
+            if (!b.polys.length) return;
+            // Clipper (integer maths, 0.001 px grid): one union of every outline of this colour
+            const cp = new ClipperLib.Clipper(), sol = new ClipperLib.Paths();
+            cp.AddPaths(b.polys, ClipperLib.PolyType.ptSubject, true);
+            let d = '', rule = 'evenodd';
+            if (cp.Execute(ClipperLib.ClipType.ctUnion, sol, ClipperLib.PolyFillType.pftNonZero, ClipperLib.PolyFillType.pftNonZero)) {
+                d = sol.map(r => ring(r.map(p => [p.X / 1000, p.Y / 1000]))).join('');
+                this.mergeStats.shapes += sol.filter(r => ClipperLib.Clipper.Orientation(r)).length;   // outer rings (holes run the other way)
+            } else {                                                  // not expected: keep the outlines as they are
+                d = b.polys.map(pg => ring(pg.map(p => [p.X / 1000, p.Y / 1000]))).join('');
+                rule = 'nonzero'; this.mergeStats.failed++;
+            }
+            this.out += `<path d="${d}" fill="${b.style}" fill-rule="${rule}" opacity="${b.alpha}" />`;
+        });
+    }
+
     get font() { return this.state.font || '10px serif'; }
     set font(v) { this.state.font = v; }
     get textAlign() { return this.state.textAlign || 'start'; }
@@ -290,11 +363,13 @@ class C2S {
 
     fillText(t, x, y) {
         if (!c2sInside(this.state.clips, c2sXf(this.state.m, { x, y }))) return;
+        this._flushMerge();
         this.out += `<text x="${x}" y="${y}" ${this.textAttrs()} fill="${this.state.fillStyle}" opacity="${this.state.globalAlpha}"${this._tf()}>${escXml(t)}</text>`;
     }
 
     strokeText(t, x, y) {
         if (!c2sInside(this.state.clips, c2sXf(this.state.m, { x, y }))) return;
+        this._flushMerge();
         this.out += `<text x="${x}" y="${y}" ${this.textAttrs()} fill="none" stroke="${this.state.strokeStyle}" stroke-width="${this.state.lineWidth}" stroke-linejoin="round" opacity="${this.state.globalAlpha}"${this._tf()}>${escXml(t)}</text>`;
     }
 
@@ -330,12 +405,14 @@ class C2S {
 
     stroke() {
         if (!this.path) return;
+        if (this.merge && this._mergeStroke()) return;
         let filter = this.state.shadowBlur > 0 ? `filter="url(#glow)"` : '';
         let dashAttr = this.state.lineDash && this.state.lineDash.length ? `stroke-dasharray="${this.state.lineDash.join(',')}"` : '';
         this._emit(`fill="none" stroke="${this.state.strokeStyle}" stroke-width="${this.state.lineWidth}" stroke-linecap="${this.state.lineCap}" stroke-linejoin="${this.state.lineJoin}" opacity="${this.state.globalAlpha}" ${dashAttr} ${filter}`, false);
     }
 
     getSvg() {
+        this._flushMerge();
         for (let i = 0; i < this.gCount; i++) {
             this.out += `</g>`;
         }

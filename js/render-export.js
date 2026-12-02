@@ -771,6 +771,7 @@ function exportStrokeSVG() {
   busy('Building SVG…', async () => {
     const L = exportLayout(exportPx());
     const svg = new C2S(L.W, L.H, L.cmW * 10, L.cmH * 10);
+    svg.merge = !!E.svgMerge;
     // Paused with Colour cycle: the hue on screen, applied to each colour
     let map = makeColorMap(S.palette);
     if (frozenFrame() && canvas.style.filter) map = cssFilterMap(map, canvas.style.filter);
@@ -786,7 +787,8 @@ function exportStrokeSVG() {
       return;
     }
     if (!(await download(new Blob([text], { type: 'image/svg+xml;charset=utf-8' }), `${fileBase()}-strokes.svg`))) return;
-    setStatus('Editable SVG saved');
+    const ms = svg.mergeStats;
+    setStatus(svg.merge ? `Editable SVG saved (${ms.strokes} strokes merged into ${ms.shapes} shapes${ms.failed ? `, ${ms.failed} not merged` : ''})` : 'Editable SVG saved');
   });
 }
 

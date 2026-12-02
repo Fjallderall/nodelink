@@ -677,6 +677,7 @@
     <div class="fmt" data-fmt="svg">
       <label class="check" title="Adds the design's background colour as a rectangle behind the strokes, so the file looks like the screen. Off: strokes only, for placing on your own background"><input type="checkbox" id="ex-svgbg" checked> Include background</label>
       <label class="check" title="Also saves the colours the SVG uses as named swatches for Illustrator (an .ase file). The SVG and the swatches come in one .zip, because a browser or the artifact may allow only one download per click"><input type="checkbox" id="ex-svgsw"> Named swatches (.ase, in a .zip)</label>
+      <label class="check" title="Joins all lines of the same colour that touch or cross into combined filled shapes, one group of shapes per layer and colour. Handy for cutting and vinyl. The lines become filled shapes, so their widths can no longer be changed in the editor. Faint, soft strokes (below 50% opacity), dashed lines and glow stay as separate strokes. Where lines of different colours cross, the stacking order can change. Dense designs take a while"><input type="checkbox" id="ex-svgmerge"> Merge lines of the same colour</label>
       <div class="note">Editable strokes for Illustrator / Inkscape. Soft or faint parts are many thin shapes at low opacity, so the file looks like the screen.</div>
     </div>
 
@@ -716,6 +717,7 @@
 </main>
 
 <script src="js/core.js"></script>
+<script src="js/clipper.js"></script>
 <script src="js/svg-builder.js"></script>
 <script src="js/modes/pcb.js"></script>
 <script src="js/modes/foam.js"></script>

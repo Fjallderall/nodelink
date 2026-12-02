@@ -28,13 +28,14 @@ Open `index.html` in a browser (double-click works). No build step, no dependenc
   - `core.js`, `svg-builder.js`: state, layers, RNG, geometry, the SVG builder
   - `modes/`: one file per generator mode
   - `display-list.js`, `compose.js`, `anim-effects.js`, `palette.js`: recording, symmetry and composition, animation effects, colour schemes
+  - `clipper.js`: Clipper 6.4.2 by Angus Johnson (JavaScript port), vendored and minified, for the "Merge lines of the same colour" SVG option; Boost Software License 1.0, the notice is at the top of the file
   - `render-export.js`, `animation.js`, `loop-video.js`, `design-io.js`, `ui.js`, `help.js`: rendering and exports, the animation loop, the loop video export, history and favourites, the interface, the first-visit screen and help mode
 
 The developer overview at the top of `js/core.js` explains how a picture is made. Tests are in `tests/`.
 
 ## Credits
 
-Made by Fjallderall with Gemini and Claude. The About page in the app (menu title, or the bottom of the Library tab) tells how.
+Made by Fjallderall with Gemini and Claude. The About page in the app (menu title, or the bottom of the Library tab) tells how. Polygon union and offsetting: Clipper by Angus Johnson (Boost Software License 1.0).
 
 ## Licence
 
