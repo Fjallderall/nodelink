@@ -169,7 +169,7 @@ const S = {
 };
 
 // Export settings (not part of a design / undo history)
-const E = { frame: 'bounds', cm: 10, dpi: 300, transparent: true, minMm: 0.8, minGapMm: 0.5, minPiece: 1,
+const E = { frame: 'bounds', cm: 10, dpi: 300, transparent: true, svgBg: true, minMm: 0.8, minGapMm: 0.5, minPiece: 1,
   cutStyle: 'fill', cutPreset: 'vinyl', fmt: 'png' };
 // (Loop video adds loopS, loopFps, loopSize and loopBg once changed: loopSettings() gives the defaults)
 

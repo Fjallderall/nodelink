@@ -684,6 +684,19 @@ function exportPNG() {
   });
 }
 
+// Illustrator reads rgba() / rgb() colours in an SVG as black (Inkscape and
+// browsers cope). Turns every fill/stroke colour into #rrggbb plus a separate
+// fill-opacity / stroke-opacity, which every editor understands.
+// Used by: exportStrokeSVG.
+function svgPlainColours(svg) {
+  const hex = n => Math.max(0, Math.min(255, Math.round(+n))).toString(16).padStart(2, '0');
+  return svg.replace(/\b(fill|stroke)="(?:rgba?)\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*(?:,\s*([\d.]+)\s*)?\)"/g,
+    (m, kind, r, g, b, a) => {
+      const al = a === undefined ? 1 : Math.max(0, Math.min(1, +a));
+      return `${kind}="#${hex(r)}${hex(g)}${hex(b)}"` + (al < 1 ? ` ${kind}-opacity="${+al.toFixed(4)}"` : '');
+    });
+}
+
 function exportStrokeSVG() {
   busy('Building SVG…', async () => {
     const L = exportLayout(exportPx());
@@ -691,8 +704,8 @@ function exportStrokeSVG() {
     // Paused with Colour cycle: the hue on screen, applied to each colour
     let map = makeColorMap(S.palette);
     if (frozenFrame() && canvas.style.filter) map = cssFilterMap(map, canvas.style.filter);
-    renderTo(svg, L.W, L.H, L.view, { map, noBackground: E.transparent, plain: true });
-    if (!(await download(new Blob([svg.getSvg()], { type: 'image/svg+xml;charset=utf-8' }), `${fileBase()}-strokes.svg`))) return;
+    renderTo(svg, L.W, L.H, L.view, { map, noBackground: !E.svgBg, plain: true });
+    if (!(await download(new Blob([svgPlainColours(svg.getSvg())], { type: 'image/svg+xml;charset=utf-8' }), `${fileBase()}-strokes.svg`))) return;
     setStatus('Editable SVG saved');
   });
 }

@@ -633,6 +633,7 @@ function syncExportControls() {
   document.getElementById('ex-cm').value = E.cm;
   document.getElementById('ex-dpi').value = E.dpi;
   document.getElementById('ex-transparent').checked = E.transparent;
+  document.getElementById('ex-svgbg').checked = E.svgBg;
   document.getElementById('ex-minmm').value = E.minMm;
   document.getElementById('ex-mingap').value = E.minGapMm;
   document.getElementById('ex-minpiece').value = E.minPiece;
@@ -688,7 +689,7 @@ function updateExportReadout() {
 // ── SHELL: tabs, toolbar, export drawer, shortcuts ─────────────────────────
 // Layout state of the page itself (tab, drawer, folded menu), saved in LS_UI.
 const LS_UI = 'nodelink.ui';
-const APP_VERSION = 'Phase 52j (30-11-2026)';   // shown in About; update with every published phase
+const APP_VERSION = 'Phase 52k (02-12-2026)';   // shown in About; update with every published phase
 // About or the loop video's progress is open: no shortcuts
 function modalOpen() { return document.getElementById('about').open || document.getElementById('loop-dlg').open; }
 function setTab(name) {
@@ -1232,6 +1233,7 @@ function bindExportControls() {
   document.getElementById('ex-frame').addEventListener('change', e => { E.frame = e.target.value; syncExportControls(); });
   document.getElementById('ex-cm').addEventListener('change', e => { E.cm = clampNum(e.target.value, 1, 100, 10); syncExportControls(); });
   document.getElementById('ex-dpi').addEventListener('change', e => { E.dpi = parseInt(e.target.value, 10); syncExportControls(); syncComposition(); update(); });
+  document.getElementById('ex-svgbg').addEventListener('change', e => { E.svgBg = e.target.checked; });
   document.getElementById('ex-transparent').addEventListener('change', e => { E.transparent = e.target.checked; syncExportControls(); });
   [['ex-minmm', 'minMm', 5, 0.8], ['ex-mingap', 'minGapMm', 5, 0.5], ['ex-minpiece', 'minPiece', 50, 1]].forEach(([id, k, max, def]) => {
     const el = document.getElementById(id);
