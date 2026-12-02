@@ -97,7 +97,7 @@ Rec.prototype.grow = function (g) {
 //   seasonT: years gone by for Seasons (Vines)   glyphT / glyphP: time and
 //   period for Symbol swap, chaosBase: the real node positions while drifting
 //   (Arcane, Chaosgate)   obst: PCB obstacles (renderPCB.lastObst of the main)
-const REC_STILL = Object.freeze({ dewT: null, bloomT: null, seasonT: null, glyphT: null, glyphP: 3.5, chaosBase: null, obst: null, oilT: null, oilT2: null });
+const REC_STILL = Object.freeze({ dewT: null, bloomT: null, seasonT: null, glyphT: null, glyphP: 3.5, chaosBase: null, obst: null, oilT: null, oilT2: null, nodesL: null });
 function liveOf(c) { return (c && c.live) || REC_STILL; }
 function record(fn, live = REC_STILL) {
   const r = new Rec();
@@ -166,13 +166,15 @@ function getDisplayList() {
 // cache and Draw on times survive. A layer's inputs: everything in dlKey()
 // plus the live inputs its mode reads (recTimeKey).
 const REC_MEMO = { main: null, layer: null };
-function recTimeKey(mode, L) {
-  return mode === 'oil' ? [L.oilT] : mode === 'vine' ? [L.bloomT, L.seasonT] : mode === 'spiderweb' ? [L.dewT]
+function recTimeKey(mode, L, slot) {
+  const k = mode === 'oil' ? [L.oilT] : mode === 'vine' ? [L.bloomT, L.seasonT] : mode === 'spiderweb' ? [L.dewT]
     : mode === 'arcane' || mode === 'chaosgate' ? [L.glyphT, L.glyphP, L.chaosBase ? L.chaosBase.map(n => [n.x, n.y]) : null] : [];
+  // Layer 2 at its own node positions (Drift on one layer only)
+  return slot === 'layer' && L.nodesL ? [...k, L.nodesL.map(n => [n.x, n.y])] : k;
 }
 function recMemo(slot, mode, live, fn) {
   if (!ANIM.playing) { REC_MEMO[slot] = null; return fn(); }
-  const base = dlKey(), key = base + JSON.stringify(recTimeKey(mode, live)), m = REC_MEMO[slot];
+  const base = dlKey(), key = base + JSON.stringify(recTimeKey(mode, live, slot)), m = REC_MEMO[slot];
   if (m && m.key === key) return m.ops;
   const ops = fn();
   // Same design, only a live input moved (Bloom: petal lengths): when the ops
@@ -189,11 +191,17 @@ function sameOps(a, b) {
   for (let i = 0; i < a.length; i += 3) if (a[i] !== b[i] || a[i + 1] !== b[i + 1]) return false;
   return true;
 }
+// Runs fn with S.nodes swapped for nodes (Layer 2 drifting on its own)
+function atNodes(nodes, fn) {
+  if (!nodes) return fn();
+  const keep = S.nodes; S.nodes = nodes;
+  try { return fn(); } finally { S.nodes = keep; }
+}
 function recordDL(live = REC_STILL) {
   const main = recMemo('main', S.mode, live, () => record(r => renderMode(r, S.mode, S.density, S.weight, seedF()), live));
   if (S.layer.mode === 'none' || !RENDERERS[S.layer.mode]) return { main, layer: null };
   const liveL = { ...live, oilT: live.oilT2, ...(S.mode === 'pcb' && S.layer.mode === 'pcb' ? { obst: renderPCB.lastObst } : {}) };
-  return { main, layer: recMemo('layer', S.layer.mode, liveL, () => withLayerOpts(() => record(r => renderMode(r, S.layer.mode, S.layer.density, S.layer.weight, layerSeed() / 1000000), liveL))) };
+  return { main, layer: recMemo('layer', S.layer.mode, liveL, () => withLayerOpts(() => atNodes(live.nodesL, () => record(r => renderMode(r, S.layer.mode, S.layer.density, S.layer.weight, layerSeed() / 1000000), liveL)))) };
 }
 
 // ── Draw-on timing ──

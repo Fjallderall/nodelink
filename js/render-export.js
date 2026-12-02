@@ -109,8 +109,7 @@ function renderTo(raw, w, h, view, opts = {}) {
 function renderToInner(raw, w, h, view, opts) {
   const c = paletteCtx(raw, opts.map);
   if (!opts.noBackground) {
-    c.fillStyle = modeBg(S.mode);
-    c.fillRect(0, 0, w, h);
+    svgGroup(c, 'Background', () => { c.fillStyle = modeBg(S.mode); c.fillRect(0, 0, w, h); });
   }
   c.save();
   c.translate(view.tx, view.ty);

@@ -66,6 +66,11 @@ SCEN_EXTRA = {
     'scope-draw-l1': "S.mode='pcb'; S.layer={mode:'nebula',density:4,weight:0.8,strength:70}; Object.assign(ANIM.opts,{drift:false,draw:true,pulse:false}); Object.assign(ANIM.opts2,{draw:false});",
     'scope-draw-l2': "S.mode='pcb'; S.layer={mode:'nebula',density:4,weight:0.8,strength:70}; Object.assign(ANIM.opts,{drift:false,draw:false,pulse:false}); Object.assign(ANIM.opts2,{draw:true});",
     'scope-pulse-l2': "S.mode='pcb'; S.layer={mode:'nebula',density:4,weight:0.8,strength:70}; Object.assign(ANIM.opts,{drift:false,draw:false,pulse:false}); Object.assign(ANIM.opts2,{pulse:true});",
+    # Phase 53: Drift per layer (PCB + Nebula; Constellation + Constellation)
+    'drift-both': "S.mode='pcb'; S.layer={mode:'nebula',density:4,weight:0.8,strength:70}; Object.assign(ANIM.opts,{drift:true,draw:false,pulse:false});",
+    'drift-l1': "S.mode='pcb'; S.layer={mode:'nebula',density:4,weight:0.8,strength:70}; Object.assign(ANIM.opts,{drift:true,draw:false,pulse:false}); Object.assign(ANIM.opts2,{drift:false});",
+    'drift-l2': "S.mode='pcb'; S.layer={mode:'nebula',density:4,weight:0.8,strength:70}; Object.assign(ANIM.opts,{drift:false,draw:false,pulse:false}); Object.assign(ANIM.opts2,{drift:true});",
+    'drift-smooth-l2': "S.mode='constellation'; S.layer={mode:'constellation',density:5,weight:0.8,strength:70}; S.seed=777; Object.assign(ANIM.opts,{drift:false,draw:false,pulse:false}); Object.assign(ANIM.opts2,{drift:true});",
 }
 if len(sys.argv) > 3 and sys.argv[3] == 'extra': SCEN = SCEN_EXTRA
 

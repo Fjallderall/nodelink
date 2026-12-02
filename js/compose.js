@@ -541,7 +541,26 @@ function fadeBuffer(i, w, h) {
 // Each helper below takes D, the replay's shared state (symState).
 function drawSymmetric(c, dl, F = null, o = {}) {
   const D = symState(c, F, o);
-  symLists(dl, F).forEach((L, li) => symDrawList(D, L, li));
+  symLists(dl, F).forEach((L, li) => svgGroup(c, svgLayerName(L[4]), () => symDrawList(D, L, li)));
+}
+// The SVG export puts each part of the design in its own named group, so a
+// layer can be selected in one go. Does nothing on a canvas.
+function svgGroup(c, name, fn) {
+  if (!(c && c.isSVG && c.beginGroup)) return fn();
+  c.beginGroup(name);
+  try { return fn(); } finally { c.endGroup(); }
+}
+// 'Layer 1 - PCB (jitter 40, density 6, copper pour 40%, meanders)': the mode and
+// the settings that add something to it
+function svgLayerName(isL2) {
+  const m = isL2 ? S.layer.mode : S.mode, L = isL2 ? S.layer : S;
+  const bits = [`jitter ${L.sigma ?? S.sigma}`, `density ${L.density ?? S.density}`];
+  const pcb = (isL2 && S.layer.pcb) || S.pcb || {};
+  if (m === 'pcb') { bits.push(`copper pour ${pcb.pour}%`); if (pcb.meander) bits.push('meanders'); if (pcb.silk) bits.push('silkscreen'); }
+  if (m === 'nebula' && ((isL2 && S.layer.nebula) || S.nebula || {}).glow !== false) bits.push('glow');
+  if (m === 'web' && !(S.web && S.web.ring === false)) bits.push('outer ring');
+  if (m === 'spiderweb' && (L.dew ?? S.dew) > 0) bits.push(`dew ${L.dew ?? S.dew}%`);
+  return `Layer ${isL2 ? 2 : 1} - ${MODE_NAME(m)} (${bits.join(', ')})`;
 }
 function symState(c, F, o) {
   const copies = symCopies();
@@ -560,7 +579,7 @@ function symLists(dl, F) {
   if (F) F.items.forEach(it => {
     const a2 = it.alpha2 ?? it.alpha;
     if (it.alpha <= 0.003 && a2 <= 0.003) return;
-    if (it.dl.layer) lists.push([it.dl.layer, alpha * a2 * strikeRest(S.layer.mode, F.l2 || F), it.prog2 ?? it.prog, addWarps(addWarps(it.warp, it.windL), breath(it.dl.layer, S.layer.mode, F.l2 || F)), true, alpha, F.l2 || F]);
+    if (it.dl.layer) lists.push([it.dl.layer, alpha * a2 * strikeRest(S.layer.mode, F.l2 || F), it.prog2 ?? it.prog, addWarps(addWarps(it.warp2 !== undefined ? it.warp2 : it.warp, it.windL), breath(it.dl.layer, S.layer.mode, F.l2 || F)), true, alpha, F.l2 || F]);
     if (it.alpha > 0.003) lists.push([it.dl.main, it.alpha * strikeRest(S.mode, F), it.prog, addWarps(addWarps(it.warp, it.windM), breath(it.dl.main, S.mode, F)), false, 1, F]);
   });
   else { if (dl.layer) lists.push([dl.layer, alpha, 1, null, true, alpha]); lists.push([dl.main, 1, 1, null, false, 1]); }
@@ -783,13 +802,13 @@ function renderDesign(c, o = {}) {
   const gaze = c.getTransform();
   c.save();
   if (pg) { c.beginPath(); c.rect(pg.x, pg.y, pg.w, pg.h); c.clip(); }
-  if (o.outside) drawOutside(o.raw || c);
+  if (o.outside) svgGroup(c, 'Outside colour', () => drawOutside(o.raw || c));
   c.save();
   if (poly) { polyPath(c, poly); c.clip(); }
   if (F && F.spin) c.rotate(F.spin);
   applyXf(c);
   drawSymmetric(c, dl, F, { ...o, gaze });
   c.restore();
-  if (poly) drawBorder(c, o);
+  if (poly) svgGroup(c, 'Boundary border', () => drawBorder(c, o));
   c.restore();
 }

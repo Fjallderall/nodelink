@@ -19,8 +19,8 @@ class C2S {
         this.h = h;
         const mm = mmW > 0 && mmH > 0, f = v => +v.toFixed(3);
         this.out = mm
-          ? `<svg xmlns="http://www.w3.org/2000/svg" width="${f(mmW)}mm" height="${f(mmH)}mm" viewBox="0 0 ${f(mmW)} ${f(mmH)}">`
-          : `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">`;
+          ? `<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="${f(mmW)}mm" height="${f(mmH)}mm" viewBox="0 0 ${f(mmW)} ${f(mmH)}">`
+          : `<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">`;
         this.rootG = mm ? `<g transform="scale(${mmW / w})">` : '';
         this.subs = [];
         this.out += `<defs>
@@ -119,6 +119,16 @@ class C2S {
         this.out += `<g transform="rotate(${r * 180 / Math.PI})">`;
         this.gCount++;
     }
+
+    // A named group for one part of the design (background, a layer…): the id
+    // is what Illustrator shows, the label what Inkscape shows. Calls pair up
+    // and may not straddle save() / restore().
+    beginGroup(name) {
+        const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+        const id = String(name).replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'group';
+        this.out += `<g id="${id}" inkscape:label="${esc(name)}" inkscape:groupmode="layer">`;
+    }
+    endGroup() { this.out += `</g>`; }
 
     // Current transform as a DOMMatrix, like CanvasRenderingContext2D's
     // (renderDesign and the Blink eyes need it)
