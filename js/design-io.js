@@ -34,6 +34,7 @@ function getDesign() {
     water: { ...S.water },
     oil: { ...S.oil },
     curved: S.curved,
+    nodeMarks: S.nodeMarks,
     curve: S.curve,
     palette: { ...S.palette, l2: S.palette.l2 ? { ...S.palette.l2 } : null },
     page: { ...S.page },
@@ -88,6 +89,7 @@ function applyDesign(d) {
   S.dew = clampNum(d.dew, 0, 100, 60);
   S.curve = clampNum(d.curve, 0, 100, 60);
   S.curved = d.curved !== false;
+  S.nodeMarks = d.nodeMarks !== false;
   const pcb = d.pcb || {};
   S.pcb = { pour: clampNum(pcb.pour, 0, 100, 40), meander: pcb.meander !== false, silk: !!pcb.silk };
   S.web = { ring: !(d.web && d.web.ring === false) };
@@ -127,6 +129,7 @@ function applyDesign(d) {
   if (lay.dew !== undefined) S.layer.dew = clampNum(lay.dew, 0, 100, 60);
   if (lay.curve !== undefined) S.layer.curve = clampNum(lay.curve, 0, 100, 60);
   if (lay.curved !== undefined) S.layer.curved = lay.curved !== false;
+  if (lay.nodeMarks !== undefined) S.layer.nodeMarks = lay.nodeMarks !== false;
   if (lay.seed !== undefined) S.layer.seed = Math.floor(clampNum(lay.seed, 0, 999999, 0));
   if (lay.pcb) S.layer.pcb = { pour: clampNum(lay.pcb.pour, 0, 100, 40), meander: lay.pcb.meander !== false, silk: !!lay.pcb.silk };
   if (lay.web) S.layer.web = { ring: lay.web.ring !== false };

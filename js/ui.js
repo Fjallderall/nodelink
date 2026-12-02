@@ -411,6 +411,7 @@ function syncVals() {
   document.getElementById('v-dew').textContent = lget('dew');
   document.getElementById('v-curve').textContent = lget('curve');
   document.getElementById('dew-cg').classList.toggle('hidden', m !== 'spiderweb');
+  document.getElementById('node-cg').classList.toggle('hidden', !NODE_MARK_MODES.includes(m));
   // Rolling dew only means something on a spiderweb that has dew (the option keeps its value while hidden)
   syncAnimRelevance();
   document.getElementById('pcb-cg').classList.toggle('hidden', m !== 'pcb');
@@ -515,6 +516,7 @@ function syncControls() {
   document.getElementById('dew').value = lget('dew');
   document.getElementById('curve').value = lget('curve');
   document.getElementById('curved').checked = lget('curved');
+  document.getElementById('node-marks').checked = lget('nodeMarks') !== false;
   const pcb = lget('pcb'), ch = lget('chaos'), st = lget('stained');
   document.getElementById('pcb-pour').value = pcb.pour;
   document.getElementById('pcb-meander').checked = pcb.meander;
@@ -691,7 +693,7 @@ function updateExportReadout() {
 // ── SHELL: tabs, toolbar, export drawer, shortcuts ─────────────────────────
 // Layout state of the page itself (tab, drawer, folded menu), saved in LS_UI.
 const LS_UI = 'nodelink.ui';
-const APP_VERSION = 'Phase 54c (02-12-2026)';   // shown in About; update with every published phase
+const APP_VERSION = 'Phase 55 (02-12-2026)';   // shown in About; update with every published phase
 // About or the loop video's progress is open: no shortcuts
 function modalOpen() { return document.getElementById('about').open || document.getElementById('loop-dlg').open; }
 function setTab(name) {
@@ -1075,6 +1077,11 @@ function bindModeOptions() {
   optCtl('oil-merge', 'oil', 'merge', 'num');
   optCtl('oil-rings', 'oil', 'rings', 'check');
 
+  document.getElementById('node-marks').addEventListener('change', e => {
+    lset('nodeMarks', e.target.checked);
+    update();
+    commit();
+  });
   document.getElementById('curved').addEventListener('change', e => {
     lset('curved', e.target.checked);
     syncControls();

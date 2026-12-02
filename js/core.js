@@ -157,6 +157,7 @@ const S = {
   water: { meet: 'wave', spacing: 24, drops: 40 },   // water circles: where ripples meet (wave / stop / cross), ring spacing (world units), raindrops 0–100
   stained: { ring: true, ragged: true },            // stained glass: outer lead ring; ragged edge (no round window, no ring)
   curved: true,                                     // spiderweb: curved silk on/off
+  nodeMarks: true,                                  // false: the marks drawn on the nodes themselves are left out (NODE_MARK_MODES)
   curve: 60,                                        // spiderweb thread curvature 0–100
   page: { preset: 'none', unit: 'mm', w: 63, h: 88, bleed: 0, clip: true },
   sym: { n: 1, mirror: false },                     // n folds; mirror = kaleidoscope wedges (n=1 + mirror = left/right)
@@ -204,7 +205,10 @@ function randomSeed() {
 // option it has not been given yet follows Layer 1 (so older designs look
 // the same). Its seed follows Layer 1's seed until it gets its own.
 let EDIT_L = 1;
-const LAYER_OPT_KEYS = ['sigma', 'dew', 'curve', 'curved', 'pcb', 'web', 'nebula', 'lightning', 'chaos', 'stained', 'arcane', 'micro', 'vine', 'glass', 'water', 'oil'];
+// Modes that put a separate mark on each node (Lightning strike points, PCB anchor pads, Web soma dots,
+// Constellation node stars, Nebula node flares). In the others the nodes are the structure (cells, drops, glyph rings).
+const NODE_MARK_MODES = ['lightning', 'pcb', 'web', 'constellation', 'nebula'];
+const LAYER_OPT_KEYS = ['sigma', 'dew', 'curve', 'curved', 'nodeMarks', 'pcb', 'web', 'nebula', 'lightning', 'chaos', 'stained', 'arcane', 'micro', 'vine', 'glass', 'water', 'oil'];
 function layerSeed() {
   return S.layer.seed !== undefined ? S.layer.seed : (S.seed * 7919 + 13) % 1000000;
 }

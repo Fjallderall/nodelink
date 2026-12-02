@@ -147,7 +147,7 @@ const DL = { key: null, main: null, layer: null };
 function dlKey() {
   const nodeKey = S.nodes.map(n => [n.x, n.y, n.size, n.w]);
   const bnd = { ...S.boundary }; delete bnd.outside; delete bnd.lw; delete bnd.color;
-  return JSON.stringify([S.mode, S.density, S.sigma, S.weight, S.seed, S.dew, S.curved, S.curve, S.pcb, S.web, S.nebula, S.lightning, S.chaos, S.stained, S.arcane, S.micro, S.vine, S.glass, S.water, S.oil, S.layer, bnd, nodeKey]);
+  return JSON.stringify([S.mode, S.density, S.sigma, S.weight, S.seed, S.dew, S.curved, S.nodeMarks, S.curve, S.pcb, S.web, S.nebula, S.lightning, S.chaos, S.stained, S.arcane, S.micro, S.vine, S.glass, S.water, S.oil, S.layer, bnd, nodeKey]);
 }
 function getDisplayList() {
   const key = dlKey();

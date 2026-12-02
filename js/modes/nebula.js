@@ -161,7 +161,7 @@ function nebFlare(c, weight, x, y, r, col, kind = 'star') {
 // 4. Flared stars: every node, plus a few bright ones
 function nebFlares(c, N, nodes, density, weight) {
   const { R, sw, RG, fill, cx, cy, reach } = N;
-  sw.forEach(n => {
+  if (S.nodeMarks !== false) sw.forEach(n => {
     nebFlare(c, weight, n.x, n.y, 26 * (nodes[sw.indexOf(n)].size || 1), n.col, 'node');
     c.globalAlpha = 0.7; c.strokeStyle = n.col; c.lineWidth = weight * 0.6;
     c.beginPath(); c.arc(n.x, n.y, 9 * (nodes[sw.indexOf(n)].size || 1), 0, Math.PI * 2); c.stroke();

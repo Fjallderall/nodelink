@@ -27,7 +27,7 @@ function renderLightning(c, nodes, density, sigma, weight, seed) {
   if (lt.glow) lightGlow(c, bolts, lt.branches);
   lightBranches(c, lt.branches);
   lightBolts(c, bolts);
-  lightStrikes(c, nodes, weight);
+  if (S.nodeMarks !== false) lightStrikes(c, nodes, weight);
   c.globalAlpha = 1;
 }
 

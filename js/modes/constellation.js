@@ -18,7 +18,7 @@ function renderConstellation(c, nodes, density, sigma, weight, seed) {
     const links = conLinks(cn);
     conDust(c, cn);
     conPaths(c, cn, links);
-    cn.stars.forEach(st => st.isNode ? conNodeStar(c, st, weight) : conMinorStar(c, st));
+    cn.stars.forEach(st => st.isNode ? (S.nodeMarks !== false && conNodeStar(c, st, weight)) : conMinorStar(c, st));
 }
 
 // Settings, the random stream, the centre, the organic outline (the nodes

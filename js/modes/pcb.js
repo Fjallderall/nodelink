@@ -938,7 +938,7 @@ function pcbDraw(c, pb, pour) {
     c.fillRect(b.x + traceW * 1.2, b.y + traceW * 1.2, b.w - traceW * 2.4, b.h - traceW * 2.4);
   });
 
-  nodes.forEach(n => {
+  if (S.nodeMarks !== false) nodes.forEach(n => {
     c.fillStyle = COL_PAD;
     c.beginPath(); c.arc(n.x, n.y, nodePadR(n), 0, Math.PI * 2); c.fill();
     c.fillStyle = COL_HOLE;

@@ -19,7 +19,7 @@ function renderWeb(c, nodes, density, sigma, weight, seed) {
     // Soma: a small solid body at each node
     c.globalAlpha = 1;
     c.fillStyle = '#ddd6c8';
-    nodes.forEach(n => { c.beginPath(); c.arc(n.x, n.y, weight * 3.2 * (n.size || 1), 0, Math.PI * 2); c.fill(); });
+    if (S.nodeMarks !== false) nodes.forEach(n => { c.beginPath(); c.arc(n.x, n.y, weight * 3.2 * (n.size || 1), 0, Math.PI * 2); c.fill(); });
 }
 
 // ── MANIFOLD BOUNDARY ──────────────────────────────────────────────────────
