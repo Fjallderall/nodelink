@@ -677,7 +677,9 @@ function exportPNG() {
       oc.filter = canvas.style.filter;
       oc.drawImage(ec, 0, 0);
     }
-    const blob = await pngWithDpi(out, E.dpi);
+    // Capped at MAX_EXPORT_PX: the DPI written is the effective one, so the file still opens at the chosen physical size
+    const dpiOut = Math.round(exportCm() / 2.54 * E.dpi) > MAX_EXPORT_PX ? Math.round(exportPx() / (exportCm() / 2.54)) : E.dpi;
+    const blob = await pngWithDpi(out, dpiOut);
     if (!(await download(blob, `${fileBase()}.png`))) return;
     setStatus(`PNG saved · ${L.W}×${L.H}px · ${L.cmW.toFixed(1)}×${L.cmH.toFixed(1)} cm`);
   });

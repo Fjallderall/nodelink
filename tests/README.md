@@ -12,6 +12,7 @@ Playwright (Python) with Chrome. Each script takes the HTML file to test as its 
 | `loop.py FILE OUTDIR [scenario…]` | Loop video: renders 5 s loops (and a 15 s Spin + Colour cycle loop) through Export → Video, saves the MP4s and checks them with ffprobe / ffmpeg: codec, size, frame count, duration, and the seam step (last → first frame) against ordinary frame steps. Needs ffmpeg and numpy. |
 | `merge.py FILE [case…]` | Strokes SVG with "Merge lines of the same colour" (Phase 54): exports with merge off and on for pcb, pcbhex, pcbnebula6, lightning, microscope, glass, vine and foam; prints time, bytes, path count and merge stats, and the pixel difference between the two renders in Chrome (expect 0 big differences). Saves the SVGs to /tmp/out/. |
 | `nodemarks.py FILE` | Node marks (Phase 55): with the checkbox off the picture changes in Lightning, PCB, Web, Constellation and Nebula and in no other mode; a design without the key equals marks on; save / load round trip; the checkbox shows only for those modes; Layer 2 keeps its own value. |
+| `qa.py FILE` | Phase 55b fixes: node coordinates clamped on load (1e308, text), every mode renders with a node at the limit, and a capped PNG writes the effective DPI (physical size right). |
 | `touch.py FILE…` | Touch pan, pinch and move-design on a phone-sized screen; prints the results per file to compare. |
 | `about.py FILE` | About dialog: entry points, Esc / × / backdrop, shortcuts blocked while open. |
 | `anim.py FILE…` | Plays PCB setups with Draw on, Drift and Current; reports page errors. |

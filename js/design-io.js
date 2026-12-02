@@ -156,8 +156,8 @@ function applyDesign(d) {
   S.xf = { scale: clampNum(xf.scale, 0.25, 4, 1), rot: clampNum(xf.rot, -180, 180, 0), x: clampNum(xf.x, -XF_MAX, XF_MAX, 0), y: clampNum(xf.y, -XF_MAX, XF_MAX, 0) };
   S.nodes = d.nodes.slice(0, 9).map((n, i) => ({
     id: i + 1,
-    x: Number(n.x) || 0,
-    y: Number(n.y) || 0,
+    x: clampNum(n.x, -NODE_MAX, NODE_MAX, 0),
+    y: clampNum(n.y, -NODE_MAX, NODE_MAX, 0),
     glyph: (i + 1).toString(),
     size: clampNum(n.size, 0.5, 3, 1),
     w: clampNum(n.w, 0.5, 3, 1)
@@ -167,6 +167,8 @@ function applyDesign(d) {
   update();
 }
 
+// Node coordinates (world units) are kept within this on load: a file or autosave with 1e308 would freeze the page
+const NODE_MAX = 1e5;
 function clampNum(v, lo, hi, dflt) {
   v = Number(v);
   if (!isFinite(v)) return dflt;
