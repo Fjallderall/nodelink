@@ -702,12 +702,14 @@ function zipStore(files) {
   const crc = d => { let c = 0xFFFFFFFF; for (let i = 0; i < d.length; i++) c = crcT[(c ^ d[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
   const enc = new TextEncoder(), local = [], central = [];
   let off = 0;
+  // DOS time and date of the moment of export (local time), else file managers show 1 Jan 1980
+  const nw = new Date(), dosT = (nw.getHours() << 11) | (nw.getMinutes() << 5) | (nw.getSeconds() >> 1), dosD = ((nw.getFullYear() - 1980) << 9) | ((nw.getMonth() + 1) << 5) | nw.getDate();
   const w = (n, ...f) => { const b = new DataView(new ArrayBuffer(n)); let p = 0; f.forEach(([sz, v]) => { sz === 2 ? b.setUint16(p, v, true) : b.setUint32(p, v, true); p += sz; }); return new Uint8Array(b.buffer); };
   files.forEach(([name, data]) => {
     const nb = enc.encode(name), c = crc(data);
-    const lh = w(30, [4, 0x04034b50], [2, 20], [2, 0x0800], [2, 0], [2, 0], [2, 0x21], [4, c], [4, data.length], [4, data.length], [2, nb.length], [2, 0]);
+    const lh = w(30, [4, 0x04034b50], [2, 20], [2, 0x0800], [2, 0], [2, dosT], [2, dosD], [4, c], [4, data.length], [4, data.length], [2, nb.length], [2, 0]);
     local.push(lh, nb, data);
-    central.push(w(46, [4, 0x02014b50], [2, 20], [2, 20], [2, 0x0800], [2, 0], [2, 0], [2, 0x21], [4, c], [4, data.length], [4, data.length], [2, nb.length], [2, 0], [2, 0], [2, 0], [2, 0], [4, 0], [4, off]), nb);
+    central.push(w(46, [4, 0x02014b50], [2, 20], [2, 20], [2, 0x0800], [2, 0], [2, dosT], [2, dosD], [4, c], [4, data.length], [4, data.length], [2, nb.length], [2, 0], [2, 0], [2, 0], [2, 0], [4, 0], [4, off]), nb);
     off += lh.length + nb.length + data.length;
   });
   const cl = central.reduce((a, b) => a + b.length, 0);
