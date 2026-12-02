@@ -123,25 +123,45 @@ function strokeAround(c, pts, holes) {
   }
 }
 
+// renderChaosPillar is built in stages on one shared object cp (chaosSetup). The stages
+// draw from cp.R in the order of the original single function (cp.s is the position in
+// the seeded stream), so a seed gives the same layout, links and glyphs: keep the order
+// of the draws and of every float operation when changing a stage.
+const CHP_COL_LINE = 'rgba(228, 221, 208, 0.4)', CHP_COL_GLYPH = '#e4ddd0', CHP_COL_FRAME = 'rgba(228, 221, 208, 0.6)';
+
 // nodesNow: the nodes as drawn; while drifting the layout is placed from
 // chaosBase (liveOf(c): the real positions, so the layout doesn't reshuffle)
 // and bent to nodesNow. CH = S.chaos.
 function renderChaosPillar(c, nodesNow, density, sigma, weight, seed, CH) {
-  let s = Math.floor(seed * 1e6) * 29 + 5;
-  const R = () => sr(s++);
+  const cp = chaosSetup(c, nodesNow, seed);
+  const cells = chaosPlace(cp, density);
+  chaosStyle(cp, cells, CH);
+  chaosRoute(c, cp, cells, weight, CH);
+  chaosDrawCells(c, cells, weight, sigma, CH);
+}
+
+// The stream, the nodes the layout is placed from (and whether they differ from the
+// drawn ones), their centre and the radius of the map
+function chaosSetup(c, nodesNow, seed) {
+  const cp = { s: Math.floor(seed * 1e6) * 29 + 5, nodesNow };
+  cp.R = () => sr(cp.s++);
   const CB = liveOf(c).chaosBase;
-  const base = CB && CB.length === nodesNow.length ? CB : null;
-  const nodes = base || nodesNow;
+  cp.base = CB && CB.length === nodesNow.length ? CB : null;
+  const nodes = cp.nodes = cp.base || nodesNow;
   let cx = 0, cy = 0;
   nodes.forEach(n => { cx += n.x; cy += n.y; });
   cx /= nodes.length || 1; cy /= nodes.length || 1;
   let maxR = 0;
   nodes.forEach(n => { const d = Math.hypot(n.x - cx, n.y - cy); if (isFinite(d) && d > maxR) maxR = d; });
-  const mapR = Math.max(maxR * 1.5, 250);
-  const RG = fillRegion();
-  const COL_LINE = 'rgba(228, 221, 208, 0.4)', COL_GLYPH = '#e4ddd0', COL_FRAME = 'rgba(228, 221, 208, 0.6)';
+  cp.cx = cx; cp.cy = cy;
+  cp.mapR = Math.max(maxR * 1.5, 250);
+  cp.RG = fillRegion();
+  return cp;
+}
 
-  // 1. Cells: node glyphs first, then extras that don't overlap (some in pairs)
+// 1. Cells: node glyphs first, then extras that don't overlap (some in pairs)
+function chaosPlace(cp, density) {
+  const { R, nodes, cx, cy, mapR, RG } = cp;
   const cells = [];
   const pickAng = () => { if (R() >= 0.55) { R(); R(); } return 0; };   // always upright (same random draws as before)
   const free = (x, y, rc) => cells.every(q => Math.hypot(q.x - x, q.y - y) > (q.rc + rc) * 0.92);
@@ -172,23 +192,32 @@ function renderChaosPillar(c, nodesNow, density, sigma, weight, seed, CH) {
     }
   }
   if (RG) cells.forEach(q => { if (!q.main) inRegion(q); });
+  return cells;
+}
+
+// Each cell's style (pillar or classic), frame and glyph seed; then, when drifting, the
+// cells move with the nodes (neighbours still picked from where they were laid out, so
+// the links don't jump)
+function chaosStyle(cp, cells, CH) {
+  const { R, base, nodesNow } = cp;
   cells.forEach(q => {
     q.style = CH.style === 'classic' ? 'classic' : CH.style === 'pillar' ? 'pillar' : (R() < 0.65 ? 'pillar' : 'classic');
     q.frame = pillarFrame(q.hw, q.hh, R, !!q.twinOf);
     q.gs = Math.floor(R() * 1e6);
   });
-  // Drifting: move the cells with the nodes (neighbours still picked from where
-  // they were laid out, so the links don't jump)
   cells.forEach(q => { q.bx = q.x; q.by = q.y; });
   if (base) {
     const wf = warpOffset(base, nodesNow);
     cells.forEach(q => { const [dx, dy] = wf(q.bx, q.by); q.x = q.bx + dx; q.y = q.by + dy; });
   }
+}
 
-  // 2. Orthogonal routing between neighbours (behind the cells)
+// 2. Orthogonal routing between neighbours (behind the cells)
+function chaosRoute(c, cp, cells, weight, CH) {
+  const { R, RG } = cp;
   c.lineCap = 'square'; c.lineJoin = 'miter';
   const links = CH.links !== false;
-  c.strokeStyle = COL_LINE; c.lineWidth = weight * 0.8;
+  c.strokeStyle = CHP_COL_LINE; c.lineWidth = weight * 0.8;
   const holes = links ? cells.map(q => q.frame.map(p => ({ x: q.x + p.x, y: q.y + p.y }))) : null;
   if (links) c.beginPath();
   if (links) cells.forEach((g, i) => {
@@ -203,14 +232,16 @@ function renderChaosPillar(c, nodesNow, density, sigma, weight, seed, CH) {
     }
   });
   if (links) c.stroke();
+}
 
-  // 3. Cells: mask, frame, glyph (in the cell's own rotated frame)
+// 3. Cells: mask, frame, glyph (in the cell's own rotated frame)
+function chaosDrawCells(c, cells, weight, sigma, CH) {
   cells.forEach((q, qi) => {
     if (q.main) c.own(qi);                         // the first cells are the nodes' own (in node order)
     c.save();
     c.translate(q.x, q.y); c.rotate(q.ang);
     if (CH.frames) {
-      c.strokeStyle = COL_FRAME; c.lineWidth = weight * 0.6; c.lineJoin = 'miter';
+      c.strokeStyle = CHP_COL_FRAME; c.lineWidth = weight * 0.6; c.lineJoin = 'miter';
       c.beginPath(); c.moveTo(q.frame[0].x, q.frame[0].y);
       for (let i = 1; i < q.frame.length; i++) c.lineTo(q.frame[i].x, q.frame[i].y);
       c.closePath(); c.stroke();
@@ -222,9 +253,9 @@ function renderChaosPillar(c, nodesNow, density, sigma, weight, seed, CH) {
     glyphCycle(c, q.gs, sd => {
       if (styleOf(sd) === 'pillar') {
         let gsd = sd;
-        c.strokeStyle = COL_GLYPH;
+        c.strokeStyle = CHP_COL_GLYPH;
         pillarGlyph(c, q.hw * (q.frame.kite ? 0.58 : 0.72), q.hh * (q.frame.kite ? 0.58 : 0.72), () => sr(gsd++), gw, sigma);
-      } else drawChaosGlyph(c, 0, 0, Math.min(q.hw, q.hh) * 0.78, sd, gw, sigma, COL_GLYPH);
+      } else drawChaosGlyph(c, 0, 0, Math.min(q.hw, q.hh) * 0.78, sd, gw, sigma, CHP_COL_GLYPH);
     });
     c.restore();
     if (q.main) c.own(-1);

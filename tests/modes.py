@@ -31,6 +31,9 @@ OPTS = {
               for (rg, rd) in [(True, False), (False, False), (True, True), (False, True)] for sg in [60, 0, 30, 100] for dn in [6, 1, 3, 10] for w in [1, 0.4, 2.5]],
   'foam': [{'_top': {'sigma': sg, 'density': dn, 'weight': w}}   # Phase 55c
            for sg in [60, 0, 30, 100] for dn in [6, 1, 3, 10] for w in [1, 0.4, 2.5]],
+  'chaosgate': [{'_top': {'sigma': sg, 'density': dn, 'weight': w, 'chaos': {'style': st, 'frames': fr, 'links': lk}}}   # Phase 55d
+                for st in ['classic', 'pillar', 'mixed'] for fr in [False, True] for lk in [True, False]
+                for (sg, dn, w) in [(60, 6, 1), (0, 1, 0.4), (100, 10, 2.5), (30, 3, 1), (75, 8, 0.6)]],
   'water': [{'meet': m, 'spacing': sp, 'drops': dr} for m in ['wave', 'stop', 'cross'] for sp in [24, 10, 60, 17] for dr in [40, 0, 100]],
   'oil': [{'merge': mg, 'rings': rg} for mg in [50, 0, 100, 25] for rg in [True, False]],   # Phase 52i
 }
