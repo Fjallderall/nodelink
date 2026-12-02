@@ -6,6 +6,20 @@ function escXml(t) {
   return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
+// hsl() / hsla() colour → rgb() / rgba(): Illustrator reads hsla() as black (like rgba(), see svgPlainColours),
+// so the SVG only ever gets rgb forms. Other strings pass through.
+function c2sRgb(v) {
+    const m = typeof v === 'string' && /^\s*hsla?\(\s*([-\d.]+)(?:deg)?\s*[, ]\s*([\d.]+)%\s*[, ]\s*([\d.]+)%\s*(?:[,/]\s*([\d.]+)(%?)\s*)?\)\s*$/i.exec(v);
+    if (!m) return v;
+    const h = (((+m[1] % 360) + 360) % 360) / 360, s = Math.min(1, +m[2] / 100), l = Math.min(1, +m[3] / 100);
+    const q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q;
+    const f = t => { t = (t + 1) % 1; return t < 1 / 6 ? p + (q - p) * 6 * t : t < 1 / 2 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p; };
+    const c = [f(h + 1 / 3), f(h), f(h - 1 / 3)].map(x => Math.round(x * 255));
+    if (m[4] === undefined) return `rgb(${c.join(',')})`;
+    const a = m[5] ? +m[4] / 100 : +m[4];
+    return `rgba(${c.join(',')},${+Math.max(0, Math.min(1, a)).toFixed(4)})`;
+}
+
 class C2S {
     // mmW/mmH: optional physical size in mm. The file is then at scale 1 in
     // mm (width="100mm" with viewBox 0 0 100 …): cutter software such as
@@ -60,10 +74,10 @@ class C2S {
     set lineWidth(v) { this.state.lineWidth = v; }
 
     get strokeStyle() { return this.state.strokeStyle; }
-    set strokeStyle(v) { this.state.strokeStyle = v; }
+    set strokeStyle(v) { this.state.strokeStyle = c2sRgb(v); }
 
     get fillStyle() { return this.state.fillStyle; }
-    set fillStyle(v) { this.state.fillStyle = v; }
+    set fillStyle(v) { this.state.fillStyle = c2sRgb(v); }
 
     get globalAlpha() { return this.state.globalAlpha; }
     set globalAlpha(v) { this.state.globalAlpha = v; }
