@@ -696,6 +696,59 @@ function svgPlainColours(svg) {
     });
 }
 
+// A plain-words name for a colour: 'Deep cyan', 'Pale violet', 'Dark grey'
+function colourName(hex) {
+  const r = parseInt(hex.slice(1, 3), 16) / 255, g = parseInt(hex.slice(3, 5), 16) / 255, b = parseInt(hex.slice(5, 7), 16) / 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+  const sat = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+  if (sat < 0.12) return l < 0.1 ? 'Black' : l < 0.3 ? 'Dark grey' : l < 0.65 ? 'Grey' : l < 0.92 ? 'Light grey' : 'White';
+  let h = d === 0 ? 0 : mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  h *= 60;
+  const hues = [[12, 'red'], [35, 'orange'], [65, 'yellow'], [95, 'lime'], [150, 'green'], [172, 'mint'], [188, 'teal'], [205, 'cyan'], [228, 'azure'],
+    [255, 'blue'], [282, 'violet'], [312, 'purple'], [345, 'pink'], [361, 'red']];
+  const hue = hues.find(x => h < x[0])[1];
+  const pre = l < 0.12 ? 'Near-black ' : l < 0.3 ? 'Deep ' : l < 0.42 ? 'Dark ' : l > 0.85 ? 'Pale ' : l > 0.68 ? 'Light ' : sat < 0.4 ? 'Muted ' : '';
+  const t = pre + hue;
+  return t[0].toUpperCase() + t.slice(1);
+}
+// The colours used in a strokes SVG, named after the group that uses them most
+// ('Layer 1 Circuit Board (PCB) - Deep cyan'; 'Shared - …' when several groups use it).
+// Returns [{ hex, name }], most used first.
+function svgSwatches(svg) {
+  const use = new Map();                                   // hex → Map(group → count)
+  const unesc = t => t.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&amp;/g, '&');
+  for (const m of svg.matchAll(/<g id="[^"]*" inkscape:label="([^"]*)"[^>]*>([\s\S]*?)<\/g>/g)) {
+    const label = unesc(m[1]).replace(/ \((?:jitter|density).*$/, '').replace(/^(Layer \d) - /, '$1 ');
+    for (const c of m[2].matchAll(/(?:fill|stroke)="(#[0-9a-f]{6})"/g)) {
+      const g = use.get(c[1]) || use.set(c[1], new Map()).get(c[1]);
+      g.set(label, (g.get(label) || 0) + 1);
+    }
+  }
+  const taken = new Map();
+  return [...use.entries()].map(([hex, g]) => ({ hex, g, n: [...g.values()].reduce((a, b) => a + b, 0) })).sort((a, b) => b.n - a.n).map(({ hex, g }) => {
+    const top = [...g.entries()].sort((a, b) => b[1] - a[1])[0][0];
+    let name = `${g.size > 1 ? 'Shared' : top} - ${colourName(hex)}`;
+    const k = taken.get(name) || 0; taken.set(name, k + 1);
+    return { hex, name: k ? `${name} ${k + 1}` : name };
+  });
+}
+// An Adobe Swatch Exchange file (.ase) of the swatches in one named folder:
+// Illustrator: Swatches panel menu > Open Swatch Library > Other Library
+function swatchesASE(list, folder) {
+  const parts = [];
+  const u16 = v => [v >> 8 & 255, v & 255], u32 = v => [v >>> 24, v >> 16 & 255, v >> 8 & 255, v & 255];
+  const f32 = v => { const b = new DataView(new ArrayBuffer(4)); b.setFloat32(0, v); return [...new Uint8Array(b.buffer)]; };
+  const nm = t => { const o = u16(t.length + 1); for (const ch of t) o.push(...u16(ch.charCodeAt(0))); o.push(0, 0); return o; };
+  const block = (type, body) => { parts.push(...u16(type), ...u32(body.length), ...body); };
+  block(0xC001, nm(folder));
+  list.forEach(({ hex, name }) => {
+    const rgb = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
+    block(0x0001, [...nm(name), 82, 71, 66, 32, ...rgb.flatMap(f32), ...u16(2)]);
+  });
+  block(0xC002, []);
+  return new Blob([new Uint8Array([65, 83, 69, 70, ...u16(1), ...u16(0), ...u32(list.length + 2), ...parts])], { type: 'application/octet-stream' });
+}
+
 function exportStrokeSVG() {
   busy('Building SVG…', async () => {
     const L = exportLayout(exportPx());
@@ -704,7 +757,11 @@ function exportStrokeSVG() {
     let map = makeColorMap(S.palette);
     if (frozenFrame() && canvas.style.filter) map = cssFilterMap(map, canvas.style.filter);
     renderTo(svg, L.W, L.H, L.view, { map, noBackground: !E.svgBg, plain: true });
-    if (!(await download(new Blob([svgPlainColours(svg.getSvg())], { type: 'image/svg+xml;charset=utf-8' }), `${fileBase()}-strokes.svg`))) return;
+    const text = svgPlainColours(svg.getSvg());
+    if (!(await download(new Blob([text], { type: 'image/svg+xml;charset=utf-8' }), `${fileBase()}-strokes.svg`))) return;
+    // The colours used, as named swatches for Illustrator (an SVG cannot carry names)
+    const sw = svgSwatches(text);
+    if (sw.length && await download(swatchesASE(sw, `NodeLink ${S.seed}`), `${fileBase()}-swatches.ase`)) { setStatus(`Editable SVG and ${sw.length} named swatches saved`); return; }
     setStatus('Editable SVG saved');
   });
 }
