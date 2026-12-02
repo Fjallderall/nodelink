@@ -21,7 +21,10 @@ class C2S {
         this.out = mm
           ? `<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="${f(mmW)}mm" height="${f(mmH)}mm" viewBox="0 0 ${f(mmW)} ${f(mmH)}">`
           : `<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">`;
-        this.rootG = mm ? `<g transform="scale(${mmW / w})">` : '';
+        // Transforms are written on each element (matrix(), mm scale included), not as nested
+        // <g> groups: the file stays flat, so the only groups are the named ones
+        this.k = mm ? mmW / w : 1;
+        this.rootG = '';
         this.subs = [];
         this.out += `<defs>
             <filter id="glow">
@@ -102,22 +105,19 @@ class C2S {
     translate(x, y) {
         const m = this.state.m;
         m[4] += m[0] * x + m[2] * y; m[5] += m[1] * x + m[3] * y;
-        this.out += `<g transform="translate(${x},${y})">`;
-        this.gCount++;
+
     }
 
     scale(x, y) {
         const m = this.state.m;
         m[0] *= x; m[1] *= x; m[2] *= y; m[3] *= y;
-        this.out += `<g transform="scale(${x},${y})">`;
-        this.gCount++;
+
     }
 
     rotate(r) {
         const m = this.state.m, co = Math.cos(r), si = Math.sin(r), [a, b, c, d] = m;
         m[0] = a * co + c * si; m[1] = b * co + d * si; m[2] = c * co - a * si; m[3] = d * co - b * si;
-        this.out += `<g transform="rotate(${r * 180 / Math.PI})">`;
-        this.gCount++;
+
     }
 
     // A named group for one part of the design (background, a layer…): the id
@@ -126,9 +126,23 @@ class C2S {
     beginGroup(name) {
         const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
         const id = String(name).replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'group';
-        this.out += `<g id="${id}" inkscape:label="${esc(name)}" inkscape:groupmode="layer">`;
+        const tag = `<g id="${id}" inkscape:label="${esc(name)}" inkscape:groupmode="layer">`;
+        (this.groups = this.groups || []).push(tag);
+        this.out += tag;
     }
-    endGroup() { this.out += `</g>`; }
+    // A group that got nothing (a layer fully clipped away, no outside colour) is left out
+    endGroup() {
+        const tag = this.groups.pop();
+        if (this.out.endsWith(tag)) this.out = this.out.slice(0, -tag.length);
+        else this.out += `</g>`;
+    }
+
+    // The current transform (root px, then the mm scale) as an attribute; '' when it does nothing
+    _tf() {
+        const m = this.state.m, k = this.k;
+        if (k === 1 && m[0] === 1 && m[1] === 0 && m[2] === 0 && m[3] === 1 && m[4] === 0 && m[5] === 0) return '';
+        return ` transform="matrix(${[m[0] * k, m[1] * k, m[2] * k, m[3] * k, m[4] * k, m[5] * k].map(v => +v.toFixed(6)).join(' ')})"`;
+    }
 
     // Current transform as a DOMMatrix, like CanvasRenderingContext2D's
     // (renderDesign and the Blink eyes need it)
@@ -223,7 +237,7 @@ class C2S {
         const ok = h > 0 ? p => c2sSafe(clips, p, h) : p => c2sInside(clips, p);
         const safe = root.map(s => s.pts.map(ok));
         if (safe.every(a => a.every(Boolean))) {
-            this.out += `<path d="${this.path}" ${attrs} />`;
+            this.out += `<path d="${this.path}" ${attrs}${this._tf()} />`;
             return;
         }
         const inv = c2sInv(m), f = v => (Math.round(v * 1000) / 1000).toString();
@@ -251,10 +265,10 @@ class C2S {
                 i = j;
             }
         });
-        if (d) this.out += `<path d="${d}" ${attrs} />`;
+        if (d) this.out += `<path d="${d}" ${attrs}${this._tf()} />`;
         if (dOut) {
             const filt = /filter="[^"]*"/.exec(attrs);
-            this.out += `<path d="${dOut}" fill="${this.state.strokeStyle}" opacity="${this.state.globalAlpha}" ${filt ? filt[0] : ''} />`;
+            this.out += `<path d="${dOut}" fill="${this.state.strokeStyle}" opacity="${this.state.globalAlpha}" ${filt ? filt[0] : ''}${this._tf()} />`;
         }
     }
 
@@ -276,12 +290,12 @@ class C2S {
 
     fillText(t, x, y) {
         if (!c2sInside(this.state.clips, c2sXf(this.state.m, { x, y }))) return;
-        this.out += `<text x="${x}" y="${y}" ${this.textAttrs()} fill="${this.state.fillStyle}" opacity="${this.state.globalAlpha}">${escXml(t)}</text>`;
+        this.out += `<text x="${x}" y="${y}" ${this.textAttrs()} fill="${this.state.fillStyle}" opacity="${this.state.globalAlpha}"${this._tf()}>${escXml(t)}</text>`;
     }
 
     strokeText(t, x, y) {
         if (!c2sInside(this.state.clips, c2sXf(this.state.m, { x, y }))) return;
-        this.out += `<text x="${x}" y="${y}" ${this.textAttrs()} fill="none" stroke="${this.state.strokeStyle}" stroke-width="${this.state.lineWidth}" stroke-linejoin="round" opacity="${this.state.globalAlpha}">${escXml(t)}</text>`;
+        this.out += `<text x="${x}" y="${y}" ${this.textAttrs()} fill="none" stroke="${this.state.strokeStyle}" stroke-width="${this.state.lineWidth}" stroke-linejoin="round" opacity="${this.state.globalAlpha}"${this._tf()}>${escXml(t)}</text>`;
     }
 
     rect(x, y, w, h) {
