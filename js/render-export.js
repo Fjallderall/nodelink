@@ -696,6 +696,24 @@ function svgPlainColours(svg) {
     });
 }
 
+// A .zip without compression: files = [[name, Uint8Array]]
+function zipStore(files) {
+  const crcT = zipStore.t || (zipStore.t = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xEDB88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; }));
+  const crc = d => { let c = 0xFFFFFFFF; for (let i = 0; i < d.length; i++) c = crcT[(c ^ d[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+  const enc = new TextEncoder(), local = [], central = [];
+  let off = 0;
+  const w = (n, ...f) => { const b = new DataView(new ArrayBuffer(n)); let p = 0; f.forEach(([sz, v]) => { sz === 2 ? b.setUint16(p, v, true) : b.setUint32(p, v, true); p += sz; }); return new Uint8Array(b.buffer); };
+  files.forEach(([name, data]) => {
+    const nb = enc.encode(name), c = crc(data);
+    const lh = w(30, [4, 0x04034b50], [2, 20], [2, 0x0800], [2, 0], [2, 0], [2, 0x21], [4, c], [4, data.length], [4, data.length], [2, nb.length], [2, 0]);
+    local.push(lh, nb, data);
+    central.push(w(46, [4, 0x02014b50], [2, 20], [2, 20], [2, 0x0800], [2, 0], [2, 0], [2, 0x21], [4, c], [4, data.length], [4, data.length], [2, nb.length], [2, 0], [2, 0], [2, 0], [2, 0], [4, 0], [4, off]), nb);
+    off += lh.length + nb.length + data.length;
+  });
+  const cl = central.reduce((a, b) => a + b.length, 0);
+  const end = w(22, [4, 0x06054b50], [2, 0], [2, 0], [2, files.length], [2, files.length], [4, cl], [4, off], [2, 0]);
+  return new Blob([...local, ...central, end], { type: 'application/zip' });
+}
 // A plain-words name for a colour: 'Deep cyan', 'Pale violet', 'Dark grey'
 function colourName(hex) {
   const r = parseInt(hex.slice(1, 3), 16) / 255, g = parseInt(hex.slice(3, 5), 16) / 255, b = parseInt(hex.slice(5, 7), 16) / 255;
@@ -758,10 +776,16 @@ function exportStrokeSVG() {
     if (frozenFrame() && canvas.style.filter) map = cssFilterMap(map, canvas.style.filter);
     renderTo(svg, L.W, L.H, L.view, { map, noBackground: !E.svgBg, plain: true });
     const text = svgPlainColours(svg.getSvg());
+    // Named swatches for Illustrator (an SVG cannot carry names): one .zip with both files,
+    // since a second download after the first is often refused
+    const sw = E.svgSw ? svgSwatches(text) : [];
+    if (sw.length) {
+      const zip = zipStore([[`${fileBase()}-strokes.svg`, new TextEncoder().encode(text)],
+        [`${fileBase()}-swatches.ase`, new Uint8Array(await swatchesASE(sw, `NodeLink ${S.seed}`).arrayBuffer())]]);
+      if (await download(zip, `${fileBase()}-strokes.zip`)) setStatus(`SVG and ${sw.length} named swatches saved (zip)`);
+      return;
+    }
     if (!(await download(new Blob([text], { type: 'image/svg+xml;charset=utf-8' }), `${fileBase()}-strokes.svg`))) return;
-    // The colours used, as named swatches for Illustrator (an SVG cannot carry names)
-    const sw = svgSwatches(text);
-    if (sw.length && await download(swatchesASE(sw, `NodeLink ${S.seed}`), `${fileBase()}-swatches.ase`)) { setStatus(`Editable SVG and ${sw.length} named swatches saved`); return; }
     setStatus('Editable SVG saved');
   });
 }
