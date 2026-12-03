@@ -10,7 +10,7 @@
 //     starts. Rendering may be slower than real time; the video is not.
 //  2. The seam is a crossfade. The animation runs LOOP_WARM s first (stepped,
 //     not drawn), then N + Fn frames are drawn (N = length × fps, Fn =
-//     LOOP_XFADE × fps). Frames 0 … Fn−1 are kept, Fn … N−1 go to the video
+//     crossfade × fps; E.loopFade, 0 = a hard cut). Frames 0 … Fn−1 are kept, Fn … N−1 go to the video
 //     as they are, and frames N … N+Fn−1 get frame (k − N) faded in over them
 //     (0 → 100%). So the video (N frames, starting at frame Fn) ends on frame
 //     Fn−1, which is followed by frame Fn: its own first frame.
@@ -21,9 +21,14 @@
 // Size: Full HD or 4K, landscape, portrait or square (Shape), or this screen as it is; with a Page
 // layout the page's shape at the same pixel budget (loopSize). The view is whole and centred in all of them.
 // Background: the design's own, or pure black for a projector (loopBlack).
-// Settings live in E (loopS, loopFps, loopSize, loopShape, loopBg) with the other export settings.
+// Turning rings take 17–74 s a turn, too slow to nudge like Spin: with
+// "whole turns" (E.loopRings) every ring turns at least once per loop, at the
+// whole number of turns nearest its own pace (ringSpeed, ANIM.ringLoop).
+// Settings live in E (loopS, loopFps, loopSize, loopShape, loopBg, loopFade,
+// loopRings) with the other export settings.
 // Used by: the Export drawer (ui.js).
-const LOOP_XFADE = 1;        // s: crossfade at the seam
+const LOOP_XFADE = 1;        // s: crossfade at the seam unless chosen (E.loopFade)
+const LOOP_FADES = [0, 0.5, 1, 2, 3];
 const LOOP_WARM = 3;         // s: the animation runs this long (not drawn) before the first frame
 const LOOP_KEY_S = 2;        // s between keyframes (where a player can jump in)
 const LOOP_BPP = 0.2;        // bits per pixel per frame: fine lines on dark need a high rate
@@ -46,7 +51,9 @@ function loopSettings() {
     fps: +E.loopFps === 60 ? 60 : 30,
     size: E.loopSize in LOOP_SIZES || E.loopSize === 'screen' ? E.loopSize : '1080',
     shape: E.loopShape === 'portrait' || E.loopShape === 'square' ? E.loopShape : 'landscape',
-    bg: E.loopBg === 'black' ? 'black' : 'design'
+    bg: E.loopBg === 'black' ? 'black' : 'design',
+    fade: LOOP_FADES.includes(E.loopFade) ? E.loopFade : LOOP_XFADE,
+    rings: E.loopRings === true
   };
 }
 // Pixel size: a fixed one, or this screen in device pixels (at most 4K's
@@ -89,6 +96,10 @@ function loopView(W, H) {
 function loopNudge(amount, period) {
   const k = Math.round(amount / period), f = k * period / amount;
   return k >= 1 && Math.abs(f - 1) <= LOOP_NUDGE ? f : 1;
+}
+// Whether Turning rings plays on either layer
+function ringsPlay() {
+  return (ANIM.opts.rings && modeOn(['arcane'], 0)) || (animO2().rings && modeOn(['arcane'], 1));
 }
 // The first encoder this browser has for the size: H.264 High at the lowest
 // level that fits (Main as a second try), else VP9. null: no video here.
@@ -267,7 +278,7 @@ async function exportLoopVideo() {
   const set = loopSettings(), [W, H] = loopSize(set.size), fps = set.fps;
   const codec = await loopCodec(W, H, fps);
   if (!codec) { setStatus("This browser can't make video files: try Chrome or Edge", 8000); return; }
-  const N = set.secs * fps, Fn = Math.round(LOOP_XFADE * fps), dtMs = 1000 / fps, total = N + Fn;
+  const N = set.secs * fps, Fn = Math.round(set.fade * fps), dtMs = 1000 / fps, total = N + Fn;
   const wasPlaying = ANIM.playing;
   LOOP.busy = true; LOOP.cancel = false;
   document.getElementById('loop-title').textContent = `Rendering a ${set.secs} s loop · ${W} × ${H} · ${fps} fps`;
@@ -282,6 +293,8 @@ async function exportLoopVideo() {
   const o = ANIM.opts, keepSp = o.spSpd;
   if (o.spin) o.spSpd *= loopNudge(set.secs * o.speed * o.spSpd * SPIN_RATE, 2 * Math.PI / Math.max(1, S.sym.n));
   if (o.hue) ANIM.hueK = loopNudge(set.secs * o.speed * HUE_RATE, 360);
+  // Whole ring turns: dur is the animation time one loop covers
+  if (set.rings && ringsPlay()) ANIM.ringLoop = { dur: set.secs * o.speed, turns: new Map() };
   const keepRp = o.rpSpd;
   if (o.ripples) o.rpSpd *= loopNudge(set.secs * o.speed * o.rpSpd / RP_PERIOD, 1);
   const keepRp2 = ANIM.opts2.rpSpd;                  // Layer 2 with its own ripple speed is nudged on its own
@@ -348,7 +361,7 @@ async function exportLoopVideo() {
   } finally {
     if (encoder.state !== 'closed') encoder.close();
     keep.forEach(b => { if (b && b.close) b.close(); });
-    ANIM.clock = null; o.spSpd = keepSp; o.rpSpd = keepRp; if (keepRp2 !== undefined) ANIM.opts2.rpSpd = keepRp2; o.fuSpd = keepFu; if (keepFu2 !== undefined) ANIM.opts2.fuSpd = keepFu2; ANIM.hueK = 1;
+    ANIM.clock = null; o.spSpd = keepSp; o.rpSpd = keepRp; if (keepRp2 !== undefined) ANIM.opts2.rpSpd = keepRp2; o.fuSpd = keepFu; if (keepFu2 !== undefined) ANIM.opts2.fuSpd = keepFu2; ANIM.hueK = 1; ANIM.ringLoop = null;
     LOOP.busy = false;
     loopDialog(false);
     // Back to the screen: the video's last frame, paused, or playing on from it

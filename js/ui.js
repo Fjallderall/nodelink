@@ -686,6 +686,8 @@ function syncExportControls() {
   document.getElementById('ex-loop-size').value = lv.size;
   document.getElementById('ex-loop-bg').value = lv.bg;
   document.getElementById('ex-loop-shape').value = lv.shape;
+  document.getElementById('ex-loop-fade').value = lv.fade;
+  document.getElementById('ex-loop-rings').checked = lv.rings;
   const pid = cutPresetId();
   document.getElementById('ex-cutpreset').value = pid;
   document.getElementById('ex-cut-sum').textContent = (pid === 'custom' ? 'Custom' : CUT_PRESETS[pid].label) +
@@ -694,6 +696,9 @@ function syncExportControls() {
   scheduleCut();
   try { localStorage.setItem(LS_EXPORT, JSON.stringify(E)); } catch (e) { /* ignore */ }
 }
+
+// The whole-turns box only shows while Turning rings plays on a layer
+function syncLoopRings() { document.getElementById('ex-loop-rings-row').hidden = !ringsPlay(); }
 
 function updateExportReadout() {
   const fmt = E.fmt;
@@ -723,6 +728,7 @@ function updateExportReadout() {
     $('ex-loop-screen').textContent = pg ? `This screen's size (${sz('screen')}, page shape)` : `This screen (${loopScreenSize().join(' × ')})`;
     parts.push(`${w} × ${h} px`, `${lv.secs} s`, `${lv.secs * lv.fps} frames`, 'MP4');
     $('ex-loop-bg-note').classList.toggle('hidden', !(lv.bg === 'black' && loopBgLight()));
+    syncLoopRings();
   } else if (pageActive()) { const m = pageMm(); parts.push(`Page: ${+m.w.toFixed(1)} × ${+m.h.toFixed(1)} mm` + (m.bleed ? ` + ${m.bleed} mm bleed` : '')); }
   else if (fmt === 'png') parts.push(`${+cm.toFixed(1)} cm`);
   if (fmt === 'png') {
@@ -736,7 +742,7 @@ function updateExportReadout() {
 // ── SHELL: tabs, toolbar, export drawer, shortcuts ─────────────────────────
 // Layout state of the page itself (tab, drawer, folded menu), saved in LS_UI.
 const LS_UI = 'nodelink.ui';
-const APP_VERSION = 'Phase 63 (03-12-2026)';   // shown in About; update with every published phase
+const APP_VERSION = 'Phase 64 (03-12-2026)';   // shown in About; update with every published phase
 // About or the loop video's progress is open: no shortcuts
 function modalOpen() { return document.getElementById('about').open || document.getElementById('loop-dlg').open; }
 function setTab(name) {
@@ -831,6 +837,8 @@ function setupShell() {
   $('ex-loop-size').addEventListener('change', e => { E.loopSize = e.target.value; syncExportControls(); });
   $('ex-loop-shape').addEventListener('change', e => { E.loopShape = e.target.value; syncExportControls(); });
   $('ex-loop-bg').addEventListener('change', e => { E.loopBg = e.target.value; syncExportControls(); });
+  $('ex-loop-fade').addEventListener('change', e => { E.loopFade = parseFloat(e.target.value); syncExportControls(); });
+  $('ex-loop-rings').addEventListener('change', e => { E.loopRings = e.target.checked; syncExportControls(); });
   // Esc or Cancel stops a render (the dialog stays until it has wound down)
   $('loop-cancel').addEventListener('click', () => { LOOP.cancel = true; });
   $('loop-dlg').addEventListener('cancel', e => { e.preventDefault(); LOOP.cancel = true; });

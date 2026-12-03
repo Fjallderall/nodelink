@@ -401,6 +401,7 @@ body.ambient.hide-cursor #ambient-exit { opacity: 0; }
 .pal-grid svg { display: block; width: 100%; height: 30px; }
 .pal-grid span { font-size: 0.66rem; font-weight: 400; color: var(--bone); padding: 3px 2px 4px; line-height: 1.15; text-align: center; }
 .drawer .fmt { margin-top: 10px; }
+.check[hidden] { display: none; }
 .drawer .fmt[hidden] { display: none; }
 .drawer button.primary { margin-top: 14px; }
 

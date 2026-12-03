@@ -59,12 +59,13 @@ Rec.prototype.markLead = function (l) { (this.ops.leads || (this.ops.leads = [])
 Rec.prototype.own = function (i) { (this.ops.own || (this.ops.own = [])).push(this.ops.length, i); };
 // Turning rings (Arcane): turn(x, y, w) … turn(null) marks ops that rotate
 // round (x, y) at w rad/s while Turning rings plays (replayAnim, F.rt). A side
-// list of { i0, i1, x, y, w } (op indexes, in recording order, not nested);
+// list of { i0, i1, x, y, w, id } (op indexes, in recording order, not
+// nested; id: the band's hash, the same across re-recordings);
 // the ops themselves are unchanged, so stills and exports are not affected.
-Rec.prototype.turn = function (x, y, w) {
+Rec.prototype.turn = function (x, y, w, id) {
   const L = this.ops.turns || (this.ops.turns = []);
   if (x === null) { if (L.length && L[L.length - 1].i1 < 0) L[L.length - 1].i1 = this.ops.length; }
-  else L.push({ i0: this.ops.length, i1: -1, x, y, w });
+  else L.push({ i0: this.ops.length, i1: -1, x, y, w, id });
 };
 
 // Life (Microscope): life(g) … life(null) marks a group of ops: an organism
@@ -478,7 +479,17 @@ function growBy(c, g, X, back) {
 // draw-on progress 0–1 (see animTimes). np: progress per node (Draw on per
 // node), used instead of prog while prog < 1. State ops always run, so saves
 // and transforms stay balanced at any progress.
-function replayAnim(ops, c, alphaMul, lwMul, prog = 1, np = null, rt = 0, lt = null) {
+// rad/s of turning group T. rl (a loop video with whole ring turns): the
+// nearest whole number of turns per rl.dur, at least one, same direction.
+// The number is kept per band, so a ring Drift resizes can't change it
+// half way round the loop.
+function ringSpeed(T, rl) {
+  if (!rl) return T.w;
+  let n = rl.turns.get(T.id);
+  if (n === undefined) rl.turns.set(T.id, n = Math.max(1, Math.round(Math.abs(T.w) * rl.dur / (2 * Math.PI))));
+  return Math.sign(T.w) * n * 2 * Math.PI / rl.dur;
+}
+function replayAnim(ops, c, alphaMul, lwMul, prog = 1, np = null, rt = 0, lt = null, rl = null) {
   const A = prog < 1 ? (np ? animTimesNode(ops) : animTimes(ops)) : null, tau0 = A ? prog * A.max : Infinity;
   let tau = tau0;
   // Turning rings: rotate round the group's centre from i0 until i1
@@ -521,8 +532,8 @@ function replayAnim(ops, c, alphaMul, lwMul, prog = 1, np = null, rt = 0, lt = n
       if (skip) continue;
     }
     if (TL) {
-      if (tOn && i >= tOn.i1) { turnBy(tOn, -tOn.w * rt); tOn = null; }
-      if (!tOn && tj < TL.length && i >= TL[tj].i0) { tOn = TL[tj++]; if (tOn.i1 < 0) tOn.i1 = ops.length; turnBy(tOn, tOn.w * rt); }
+      if (tOn && i >= tOn.i1) { turnBy(tOn, -ringSpeed(tOn, rl) * rt); tOn = null; }
+      if (!tOn && tj < TL.length && i >= TL[tj].i0) { tOn = TL[tj++]; if (tOn.i1 < 0) tOn.i1 = ops.length; turnBy(tOn, ringSpeed(tOn, rl) * rt); }
     }
     if (LL) {
       if (lOn && i >= lOn.i1) { if (lMv) moveBy(lOn, lMv, true); lOn = lMv = null; }
@@ -557,7 +568,7 @@ function replayAnim(ops, c, alphaMul, lwMul, prog = 1, np = null, rt = 0, lt = n
     }
     c[m](...ops[i + 2]);
   }
-  if (tOn) turnBy(tOn, -tOn.w * rt);
+  if (tOn) turnBy(tOn, -ringSpeed(tOn, rl) * rt);
   if (lOn && lMv) moveBy(lOn, lMv, true);
   if (gOn && gX) growBy(c, gOn, gX, true);
 }

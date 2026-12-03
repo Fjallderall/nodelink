@@ -31,6 +31,9 @@ SCEN = {
     'square': "S.mode='pcb'; E.loopShape='square'; Object.assign(ANIM.opts,{current:true});",
     # Ripples (Phase 41): Steady nudged to whole rings, so the seam has no jump even before the crossfade
     'water-ripples': "S.mode='water'; S.water={meet:'wave',spacing:24,drops:0}; Object.assign(ANIM.opts,{ripples:true,rpSpd:1.3});",
+    # Whole ring turns and no crossfade (Phase 64): the seam must be an ordinary step
+    'rings-whole': "S.mode='arcane'; E.loopRings=true; E.loopFade=0; Object.assign(ANIM.opts,{draw:false,drift:false,rings:true});",
+    'fade-3s': "S.mode='constellation'; E.loopFade=3; Object.assign(ANIM.opts,{twinkle:true,drift:true});",
     'oil-fuse': "S.mode='oil'; Object.assign(ANIM.opts,{fuse:true,fuSpd:1.3,drift:true});",
 }
 SECS = {'spin6': 15}   # Spin nudged to 1/6 turn (−17%), Colour cycle exactly one turn
@@ -73,7 +76,7 @@ def main():
             fr = frames(path, 480, 270)
             d = np.abs(np.diff(fr, axis=0)).mean(axis=(1, 2))
             seam = np.abs(fr[0] - fr[-1]).mean()
-            x0 = len(fr) - 30                    # where the crossfade starts (1 s at 30 fps)
+            x0 = len(fr) - 30                    # where the default crossfade starts (1 s at 30 fps)
             xf = d[x0 - 1:].max()
             # Background level (0–255 full range): the darkest 10% of pixels, and how many are true black
             full = frames(path, 480, 270)[::15]

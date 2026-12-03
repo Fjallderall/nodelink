@@ -39,7 +39,7 @@ const ANIM = {
   , drawHeavy: false, warpSlow: 0, warpWarm: 0  // bent (warp) frames take too long to draw: drift uses keyframes
   , symKey: ''   // symmetry settings last seen by animStep: a change judges live drift afresh (driftRetry)
   , driftNote: ''   // text of the panel note that says Drift fell back to keyframes (driftNoteUpdate)
-  , clock: null, hueFilter: '', hueK: 1   // fixed time (ms) while a loop video renders (animNow); Colour cycle's CSS filter for this frame and its rate factor (loop video)
+  , clock: null, hueFilter: '', hueK: 1, ringLoop: null   // fixed time (ms) while a loop video renders (animNow); Colour cycle's CSS filter for this frame and its rate factor (loop video); ringLoop: whole ring turns while a loop renders (ringSpeed)
 };
 // The animation's own clock: real time, or the frame time while a loop video
 // renders, so every measured cost is 0 there and no slow-device fallback starts
@@ -523,7 +523,7 @@ function animWind(o, t, items) {
 function layerFrame(base, o, li, t, clk, w, brA) {
   const twOn = o.twinkle && modeOn(TWINKLE_MODES, li);
   return { ...base, o, lw: o.pulse ? 1 + PULSE_WIDTH * base.pulse : 1, np: o.draw ? base.np : null,
-    rt: o.rings && modeOn(['arcane'], li) ? t : 0,
+    rt: o.rings && modeOn(['arcane'], li) ? t : 0, rl: ANIM.ringLoop,
     ct: o.current && modeOn(CURRENT_MODES, li) ? t : null,
     tt: twOn ? clk.tw : null, st: twOn ? t : null,
     sk: o.strikes && modeOn(STRIKE_MODES, li) ? t : null,
@@ -812,6 +812,7 @@ function syncAnimRelevance() {
 }
 
 function syncAnimControls() {
+  syncLoopRings();
   const $ = id => document.getElementById(id);
   if (!$('an-sec1')) return;
   syncAnimRelevance();

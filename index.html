@@ -686,10 +686,21 @@
     </div>
 
     <div class="fmt" data-fmt="video">
-      <div class="cg" title="How long the video is. It plays on repeat with no visible jump: the end fades into the start over the last second">
+      <div class="cg" title="How long the video is. It plays on repeat: at the seam the end fades into the start (see Seam crossfade)">
         <label for="ex-loop-s">Loop length <span class="val"><span id="v-loop-s">10</span> s</span></label>
         <input type="range" id="ex-loop-s" min="5" max="60" step="1" value="10">
       </div>
+      <div class="cg">
+        <label for="ex-loop-fade">Seam crossfade</label>
+        <select id="ex-loop-fade" title="How long the end of the video fades into its start. Longer is softer but shows two pictures at once for longer. Off cuts straight: effects that don't repeat will jump">
+          <option value="0">Off (hard cut)</option>
+          <option value="0.5">0.5 s</option>
+          <option value="1">1 s</option>
+          <option value="2">2 s</option>
+          <option value="3">3 s</option>
+        </select>
+      </div>
+      <label class="check" id="ex-loop-rings-row" title="Every turning ring makes at least one full turn per loop, so the rings join up at the seam. Short loops turn them faster than on screen: a typical ring about 3.6× faster at 10 s, about the same at 60 s"><input type="checkbox" id="ex-loop-rings"> Rings: whole turns</label>
       <div class="cg">
         <label for="ex-loop-fps">Frame rate</label>
         <select id="ex-loop-fps" title="60 fps moves more smoothly and takes twice as long to render">

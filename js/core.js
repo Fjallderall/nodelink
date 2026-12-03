@@ -172,7 +172,7 @@ const S = {
 // Export settings (not part of a design / undo history)
 const E = { frame: 'bounds', cm: 10, dpi: 300, transparent: true, svgBg: true, svgSw: false, svgMerge: false, minMm: 0.8, minGapMm: 0.5, minPiece: 1,
   cutStyle: 'fill', cutPreset: 'vinyl', fmt: 'png' };
-// (Loop video adds loopS, loopFps, loopSize, loopShape and loopBg once changed: loopSettings() gives the defaults)
+// (Loop video adds loopS, loopFps, loopSize, loopShape, loopBg, loopFade and loopRings once changed: loopSettings() gives the defaults)
 
 // Cut presets. kind says what falls apart: for vinyl you weed the holes; for
 // a paint stencil the ink is cut away, so islands inside it fall out; for a

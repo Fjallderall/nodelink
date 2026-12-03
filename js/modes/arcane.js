@@ -365,7 +365,7 @@ function arcGreatRing(ar) {
 function arcFiller(ar, r, b) {
   const { c, cx, cy, allHoles } = ar;
   arcStroke(ar, ARC_COL, ar.W); c.beginPath(); arcRingAround(ar, cx, cy, r, allHoles); c.stroke();
-  if (!(b % 2)) c.turn(cx, cy, arcTurnW(r - 7, b % 4 ? 1 : -1, b * 3.1 + 0.4));
+  if (!(b % 2)) c.turn(cx, cy, arcTurnW(r - 7, b % 4 ? 1 : -1, b * 3.1 + 0.4), b * 3.1 + 0.4);
   arcStroke(ar, ARC_DIM, ar.Wt); c.beginPath();
   if (b % 2) arcRingTicks(ar, cx, cy, r - 10, r - 3, 4.5, allHoles);
   else arcRingScript(ar, cx, cy, r - 13, r - 2, allHoles);
@@ -395,15 +395,15 @@ function arcCentre(ar) {
   arcStroke(ar, ARC_COL, W); c.beginPath();
   arcRingAround(ar, cx, cy, r1, allHoles); arcRingAround(ar, cx, cy, r0, allHoles);
   // (same path as the rings: points take the transform when they are added)
-  c.turn(cx, cy, arcTurnW(r0, -1, hc + 1));
+  c.turn(cx, cy, arcTurnW(r0, -1, hc + 1), hc + 1);
   arcFigure(ar, cx, cy, r0 * 0.92, density > 5 ? 'hex' : 'tri', -Math.PI / 2 + (ar.R() - 0.5) * 0.6);
   c.turn(null);
   c.stroke();
-  c.turn(cx, cy, arcTurnW((r0 + r1) / 2, 1, hc + 2));
+  c.turn(cx, cy, arcTurnW((r0 + r1) / 2, 1, hc + 2), hc + 2);
   arcStroke(ar, ARC_DIM, ar.Wt); c.beginPath(); arcRingScript(ar, cx, cy, r0, r1, allHoles); c.stroke();
   c.turn(null);
   if (density > 3 && Rin > 70) {
-    c.turn(cx, cy, arcTurnW(r0 * 0.3, 1, hc + 3));
+    c.turn(cx, cy, arcTurnW(r0 * 0.3, 1, hc + 3), hc + 3);
     arcStroke(ar, ARC_COL, W); c.beginPath(); arcCircle(ar, cx, cy, r0 * 0.3); c.stroke();
     glyphCycle(c, Math.floor(seed * 1e6) + 77, sd => drawChaosGlyph(c, cx, cy, r0 * 0.2, sd, W, ar.sigma, ARC_COL));
     c.turn(null);
@@ -504,7 +504,7 @@ function arcConstruct(ar, k, dir) {
 function arcConstructBand(ar, k, r, bw, b, dir) {
   const c = ar.c, type = Math.floor(ar.R() * 4), r0 = r - bw;
   arcStroke(ar, ARC_COL, ar.W * k.w); c.beginPath(); arcCircle(ar, k.x, k.y, r0); c.stroke();
-  c.turn(k.x, k.y, arcTurnW((r0 + r) / 2, b % 2 ? -dir : dir, k.gs * 0.001 + b * 1.7));
+  c.turn(k.x, k.y, arcTurnW((r0 + r) / 2, b % 2 ? -dir : dir, k.gs * 0.001 + b * 1.7), k.gs * 0.001 + b * 1.7);
   arcStroke(ar, ARC_DIM, ar.Wt * k.w); c.beginPath();
   if (type === 0 || type === 3) arcRingScript(ar, k.x, k.y, r0, r);
   else if (type === 1) arcRingTicks(ar, k.x, k.y, r0 + 1.5, r - 1.5, 3.4);
@@ -518,7 +518,7 @@ function arcConstructBand(ar, k, r, bw, b, dir) {
 // Figure, inner circle and sigil inside radius r, turning in direction dir
 function arcConstructCore(ar, k, r, dir) {
   const c = ar.c, kind = ARC_KINDS[Math.floor(ar.R() * ARC_KINDS.length)];
-  c.turn(k.x, k.y, arcTurnW(r * 0.84, dir, k.gs * 0.001 + 9.3));
+  c.turn(k.x, k.y, arcTurnW(r * 0.84, dir, k.gs * 0.001 + 9.3), k.gs * 0.001 + 9.3);
   arcStroke(ar, ARC_COL, ar.W * k.w); c.beginPath();
   arcFigure(ar, k.x, k.y, r * 0.84, kind, -Math.PI / 2 + (ar.R() < 0.5 ? 0 : Math.PI / (kind === 'pent' ? 5 : 3)));
   const ri = r * (kind === 'spokes' ? 0.4 : kind === 'nest' ? 0.22 : 0.36);
@@ -533,7 +533,7 @@ function arcConstructCore(ar, k, r, dir) {
 // or a bare sigil (3)
 function arcSatellite(ar, q, qi) {
   const { c, Wt } = ar;
-  c.turn(q.x, q.y, arcTurnW(q.r * 2.5, qi % 2 ? -1 : 1, q.gs * 0.001 + 5.5));
+  c.turn(q.x, q.y, arcTurnW(q.r * 2.5, qi % 2 ? -1 : 1, q.gs * 0.001 + 5.5), q.gs * 0.001 + 5.5);
   arcStroke(ar, ARC_COL, ar.W); c.beginPath(); arcCircle(ar, q.x, q.y, q.r);
   if (q.kind < 2) {
     const up = q.kind === 0 ? -1 : 1, rr = q.r * 0.62;

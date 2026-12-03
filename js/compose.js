@@ -710,7 +710,7 @@ function symDrawAll(D, x, ops, a, prog, wp) {
   // A bent Foam list with several copies: bend it once (bakeWarp), then
   // replay the bent copy per wedge, rather than bend every point per copy
   if (F && wp && copies.length > 1 && prog >= 1 && ops.bubbles) { ops = bakeWarp(ops, wp); wp = null; }
-  const draw = (o2) => F ? replayAnim(o2, wp ? warpCtx(x, wp) : x, a, F.lw, prog, F.np, F.rt || 0, F.lt ?? null) : replay(o2, x, a);
+  const draw = (o2) => F ? replayAnim(o2, wp ? warpCtx(x, wp) : x, a, F.lw, prog, F.np, F.rt || 0, F.lt ?? null, F.rl) : replay(o2, x, a);
   const sp = D.rotOnly && splitGlow(ops);
   if (!sp) { eachCopy(x, copies, () => draw(ops)); return; }
   sp.glows.forEach((g, j) => eachCopy(x, copies, () => draw(g), ((j + 0.5) / GLOW_STEPS - 0.5) * 3 * D.GD));
