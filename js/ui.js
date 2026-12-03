@@ -670,6 +670,7 @@ function syncComposition() {
   }
 
   updateExportReadout();
+  syncCogCut();
 }
 
 function syncExportControls() {
@@ -698,6 +699,7 @@ function syncExportControls() {
   document.getElementById('ex-cut-sum').textContent = (pid === 'custom' ? 'Custom' : CUT_PRESETS[pid].label) +
     ` · lines ≥ ${E.minMm} mm · gaps ≥ ${E.minGapMm} mm · ${E.cutStyle === 'hairline' ? 'hairline outlines' : 'filled shape'}`;
   updateExportReadout();
+  syncCogCut();
   scheduleCut();
   try { localStorage.setItem(LS_EXPORT, JSON.stringify(E)); } catch (e) { /* ignore */ }
 }
@@ -747,7 +749,7 @@ function updateExportReadout() {
 // ── SHELL: tabs, toolbar, export drawer, shortcuts ─────────────────────────
 // Layout state of the page itself (tab, drawer, folded menu), saved in LS_UI.
 const LS_UI = 'nodelink.ui';
-const APP_VERSION = 'Phase 65 (03-12-2026)';   // shown in About; update with every published phase
+const APP_VERSION = 'Phase 66 (03-12-2026)';   // shown in About; update with every published phase
 // About or the loop video's progress is open: no shortcuts
 function modalOpen() { return document.getElementById('about').open || document.getElementById('loop-dlg').open; }
 function setTab(name) {
@@ -1334,6 +1336,7 @@ function bindExportControls() {
     e.currentTarget.textContent = open ? '▾' : '▴';
     e.currentTarget.setAttribute('aria-expanded', !open);
   });
+  bindCogCut();
   document.getElementById('ex-cut-edit').addEventListener('click', () => { setCutPreview(true); setDrawer(false); });
   syncExportControls();
 }

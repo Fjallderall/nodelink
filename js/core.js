@@ -29,6 +29,7 @@
    palette.js         PALETTE
    render-export.js   RENDERING · FRAMING · COLOUR TO ALPHA · PNG DPI ·
                       CUT-OUTLINE TRACER · EXPORTS (+ Cut worker) · CUT PREVIEW
+   cog-cut.js         COG CUT: the test sheet for cuttable cogs
    animation.js       ANIMATION · Ambient
    loop-video.js      LOOP VIDEO (Export → Video: fixed-clock render, seam
                       crossfade, WebCodecs encoder, MP4 file)

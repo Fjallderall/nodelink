@@ -175,16 +175,17 @@ function cogLayout(nodes, density, sigma, seed, o) {
   return { gears, m };
 }
 
-// The toothed outline of cog g (teeth m), as points round the whole cog
-function cogOutline(g, m) {
+// The toothed outline of cog g (teeth m), as points round the whole cog.
+// play: how much thinner than half a pitch each tooth is; steps: points a flank
+function cogOutline(g, m, play = COG_PLAY * m, steps = 4) {
   const rp = g.r, rb = rp * Math.cos(COG_PA);
   const ra = rp + COG_ADD * m, rf = rp - COG_DED * m;
   const inv = a => Math.tan(a) - a;
-  const half = (Math.PI * m / 2 - COG_PLAY * m) / (2 * rp);       // half the tooth's angle at the pitch circle
+  const half = (Math.PI * m / 2 - play) / (2 * rp);       // half the tooth's angle at the pitch circle
   const psi = r => half + inv(COG_PA) - inv(Math.acos(Math.min(1, rb / r)));
   const r0 = Math.max(rb, rf);
   const flank = [];
-  for (let i = 0; i <= 4; i++) { const r = r0 + (ra - r0) * i / 4; flank.push([r, Math.max(0.004, psi(r))]); }
+  for (let i = 0; i <= steps; i++) { const r = r0 + (ra - r0) * i / steps; flank.push([r, Math.max(0.004, psi(r))]); }
   if (rf < r0) flank.unshift([rf, flank[0][1]]);
   const pts = [], pitch = 2 * Math.PI / g.n;
   const at = (r, a) => pts.push([g.x + r * Math.cos(a), g.y + r * Math.sin(a)]);

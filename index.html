@@ -690,6 +690,24 @@
     <div class="fmt" data-fmt="cut">
       <div class="readout" id="ex-cut-sum"></div>
       <button id="ex-cut-edit" title="Opens the cut view and its settings, to check the traced cut before exporting">Cut settings &amp; preview</button>
+      <div id="ex-cog" hidden>
+        <div class="sec">Working cogs: test sheet</div>
+        <div class="cg">
+          <label for="ex-cog-machine">Machine</label>
+          <select id="ex-cog-machine" title="Laser: thin red cut lines. Cricut: filled shapes for chipboard, which needs a blade that can cut it">
+            <option value="laser">Laser cutter</option>
+            <option value="cricut">Cricut (chipboard)</option>
+          </select>
+        </div>
+        <div class="row">
+          <div><label for="ex-cog-m" title="Tooth size (module): a cog's pitch diameter is this times its number of teeth">Tooth size (mm)</label>
+            <input type="number" class="field" id="ex-cog-m" title="Tooth size (module): a cog's pitch diameter is this times its number of teeth" min="3" max="10" step="0.5"></div>
+          <div><label for="ex-cog-peg" title="Diameter of the dowel, pin or rod you will use as axle">Peg (mm)</label>
+            <input type="number" class="field" id="ex-cog-peg" title="Diameter of the dowel, pin or rod you will use as axle" min="2" max="12" step="0.1"></div>
+        </div>
+        <button id="ex-cog-go" title="A small sheet to cut first: three cog pairs with different gaps between the teeth, a base board and a strip of peg holes">Save test sheet (SVG)</button>
+        <div class="note">A first test for cuttable cogs, not yet tried on a machine; exporting a whole layout comes later. Note two things: which pair turns best (1, 2 or 3 square holes), and which gauge holes grip your peg and let it spin, counting from the clipped corner. Frame and Size above don't apply.</div>
+      </div>
     </div>
 
     <div class="fmt" data-fmt="svg">
@@ -781,6 +799,7 @@
 <script src="js/ripples.js"></script>
 <script src="js/palette.js"></script>
 <script src="js/render-export.js"></script>
+<script src="js/cog-cut.js"></script>
 <script src="js/animation.js"></script>
 <script src="js/loop-video.js"></script>
 <script src="js/design-io.js"></script>
