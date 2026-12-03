@@ -47,6 +47,17 @@ with sync_playwright() as p:
       const far = record(c => renderMode(c, 'tiling', 10, 1, 0.3)).length;
       return { changed, kept, clean, times, far };
     }""")
+    cov = pg.evaluate("""() => {
+      const bad = [], keep = JSON.stringify(S.boundary);
+      for (const shape of ['circle', 'square', 'pentagon', 'hexagon']) for (const dn of [1, 6, 10]) {
+        S.boundary.shape = shape;
+        const P = boundaryPoly(); if (!P) continue;
+        const g = tileGrid(S.nodes, dn), m = 0.5 * TILE_SLOPE * g.T;
+        if (P.map(ixf).some(q => q.x < g.i0 * g.T + m || q.x > g.i1 * g.T - m || q.y < g.j0 * g.T + m || q.y > g.j1 * g.T - m)) bad.push(shape + dn);
+      }
+      S.boundary = JSON.parse(keep); return bad;
+    }""")
+    check('grid runs past every boundary', not cov, cov)
     check('a node shape changes the picture', r['changed'])
     check('shape saved and loaded, unknown dropped', r['kept'] and r['clean'])
     check('record time ms by density, far nodes capped', max(r['times'].values()) < 1500 and r['far'] < 2e6, f"{r['times']} {r['far']}")

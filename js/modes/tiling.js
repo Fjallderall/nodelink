@@ -96,16 +96,21 @@ function tilePoly(name) {
 // The lattice: tile size and the range of tiles to draw
 function tileGrid(nodes, density) {
   let T = 120 - 9 * density;
-  const RG = fillRegion();
-  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-  if (RG) ({ x0, y0, x1, y1 } = RG);
-  else {
+  // The whole boundary, not fillRegion: that one is inset, and tiles must run
+  // past the edge. pad (in tiles) keeps the wavy outer edges outside it.
+  const BP = boundaryPoly();
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, pad = 0;
+  if (BP) {
+    BP.map(ixf).forEach(q => { x0 = Math.min(x0, q.x); y0 = Math.min(y0, q.y); x1 = Math.max(x1, q.x); y1 = Math.max(y1, q.y); });
+    pad = 0.5;
+  } else {
     nodes.forEach(n => { x0 = Math.min(x0, n.x); y0 = Math.min(y0, n.y); x1 = Math.max(x1, n.x); y1 = Math.max(y1, n.y); });
     x0 -= 130; y0 -= 130; x1 += 130; y1 += 130;
   }
-  const count = t => (Math.ceil(x1 / t) - Math.floor(x0 / t)) * (Math.ceil(y1 / t) - Math.floor(y0 / t));
-  while (count(T) > TILE_MAX) T *= 1.1;
-  return { T, i0: Math.floor(x0 / T), j0: Math.floor(y0 / T), i1: Math.ceil(x1 / T), j1: Math.ceil(y1 / T) };
+  const range = t => ({ T: t, i0: Math.floor(x0 / t - pad), j0: Math.floor(y0 / t - pad), i1: Math.ceil(x1 / t + pad), j1: Math.ceil(y1 / t + pad) });
+  let g = range(T);
+  while ((g.i1 - g.i0) * (g.j1 - g.j0) > TILE_MAX) g = range(g.T * 1.1);
+  return g;
 }
 
 // One edge from lattice point (i, j), going right (dir 'h') or down ('v')
