@@ -232,6 +232,7 @@ function varyNodeSizes(nodes) {
 // fitNodes.tooBig = nodes whose part is too big to fit anywhere (only the
 // node itself is pulled in then).
 // Used by: the Fit nodes button, Shuffle, Randomise.
+// The button also says how many nodes are cut off now (cutOffNodes).
 const OWN_MODES = ['arcane', 'microscope', 'chaosgate', 'vine', 'glass'];
 const FIT_ROUNDS = 4;
 const FIT_NODE_K = 0.9;        // node centres stay inside 90% of the boundary
@@ -321,6 +322,41 @@ function ownedHulls(ops) {
   }
   return (ops._H = nodes.map((_, i) => pts[i].length ? { h: hull2(pts[i]), m: mar[i] } : null));
 }
+// Does either design draw a part round each node?
+const hasOwnParts = () => OWN_MODES.includes(S.mode) || (S.layer.mode !== 'none' && OWN_MODES.includes(S.layer.mode));
+// How many nodes the boundary (or clipped page) cuts, in any symmetry copy:
+// their own part where the mode draws one (Chaosgate draws it inwards at the
+// edge, so the node's own spot then doesn't matter), else the node itself.
+// Measured against the real edge, not the margins Fit nodes leaves, so only
+// what is really cut counts.
+function cutOffNodes() {
+  const edge = fitRegionPoly(1);
+  if (!edge) return 0;
+  const copies = symCopies(), k = S.xf.scale, dl = hasOwnParts() ? getDisplayList() : null;
+  const Hm = dl && ownedHulls(dl.main), Hl = dl && dl.layer ? ownedHulls(dl.layer) : null;
+  const point = { h: [{ x: 0, y: 0 }], m: 0 }, two = S.layer.mode !== 'none';
+  return S.nodes.filter((n, i) => {
+    const a = Hm && Hm[i], b = Hl && Hl[i];
+    const parts = [a, b, a && (b || !two) ? null : point].filter(Boolean);
+    return !parts.every(H => copies.every(cp => H.h.every(q =>
+      insideBy(dxf(copyPoint(cp, n.x + q.x, n.y + q.y)), edge, H.m * k))));
+  }).length;
+}
+// The Fit nodes button's resting label. Counted shortly after the last change
+// (not on every step of a drag). Left out while animating or paused, as what
+// moves on screen is not the still design that is measured.
+const CUTOFF_WAIT = 250;
+let cutOffTimer = 0, fitMsgTimer = 0;
+function showCutOff() {
+  if (fitMsgTimer) return;                         // the button is showing what Fit just did
+  const n = ANIM.playing || ANIM.frozen ? 0 : cutOffNodes(), b = document.getElementById('xf-fit');
+  b.textContent = n ? `Fit nodes inside · ${n} cut off` : 'Fit nodes inside';
+  b.classList.toggle('cut', n > 0);
+}
+function scheduleCutOff() {
+  clearTimeout(cutOffTimer);
+  cutOffTimer = setTimeout(showCutOff, CUTOFF_WAIT);
+}
 function fitNodes() {
   fitNodes.tooBig = 0;
   const poly = fitRegionPoly();
@@ -330,7 +366,7 @@ function fitNodes() {
   // Pull towards the design origin (where symmetry turns), else the middle of the region
   const target = [{ x: 0, y: 0 }, ixf({ x: 0, y: 0 })].find(ok);
   if (!target) return -2;                          // the middle itself is outside (design moved far off)
-  const parts = OWN_MODES.includes(S.mode) || (S.layer.mode !== 'none' && OWN_MODES.includes(S.layer.mode));
+  const parts = hasOwnParts();
   const pat = fitRegionPoly(FIT_PART_K), k = S.xf.scale;
   // Node at p with its parts (hulls recorded with the node at n), in every copy
   const fits = (hs, n, p) => hs.every(H => copies.every(cp => H.h.every(q =>
@@ -397,6 +433,7 @@ function update() {
     if (!(ANIM.playing && ANIM.raf)) draw();
     if (!ANIM.playing || ANIM.ambient) renderNodeDOM(ANIM.frozen ? ANIM.hpos : null);   // while playing, animTick places the handles
     scheduleCut();
+    scheduleCutOff();
   });
 }
 
@@ -693,7 +730,7 @@ function updateExportReadout() {
 // ── SHELL: tabs, toolbar, export drawer, shortcuts ─────────────────────────
 // Layout state of the page itself (tab, drawer, folded menu), saved in LS_UI.
 const LS_UI = 'nodelink.ui';
-const APP_VERSION = 'Phase 61 (03-12-2026)';   // shown in About; update with every published phase
+const APP_VERSION = 'Phase 62 (03-12-2026)';   // shown in About; update with every published phase
 // About or the loop video's progress is open: no shortcuts
 function modalOpen() { return document.getElementById('about').open || document.getElementById('loop-dlg').open; }
 function setTab(name) {
@@ -939,7 +976,6 @@ function bindComposition() {
   liveSlider('xf-rot', v => { S.xf.rot = v; renderNodeDOM(); });
   $('xf-reset').addEventListener('click', () => { S.xf = { scale: 1, rot: 0, x: 0, y: 0 }; syncComposition(); renderNodeDOM(); update(); commit(); });
   $('xf-centre').addEventListener('click', () => { S.xf.x = 0; S.xf.y = 0; syncComposition(); renderNodeDOM(); update(); commit(); });
-  let fitTimer = 0;
   $('xf-fit').addEventListener('click', () => {
     const n = fitNodes(), b = $('xf-fit');
     if (n > 0) { renderNodeRoster(); renderNodeDOM(); update(); commit(); }
@@ -947,8 +983,9 @@ function bindComposition() {
     b.textContent = big ? `${big} node${big > 1 ? 's' : ''} too big to fit: lower the scale`
       : n > 0 ? `Moved ${n} node${n > 1 ? 's' : ''} inside` : n === 0 ? 'All nodes already fit'
       : n === -2 ? 'Centre the design first' : 'No boundary or page to fit to';
-    clearTimeout(fitTimer);
-    fitTimer = setTimeout(() => { b.textContent = 'Fit nodes inside'; }, big ? 3000 : 1800);
+    b.classList.remove('cut');
+    clearTimeout(fitMsgTimer);
+    fitMsgTimer = setTimeout(() => { fitMsgTimer = 0; showCutOff(); }, big ? 3000 : 1800);
   });
   $('xf-move').addEventListener('click', () => setMoveDesign(!S.moveDesign));
   $('btn-move').addEventListener('click', () => setMoveDesign(!S.moveDesign));

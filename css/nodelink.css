@@ -143,6 +143,8 @@ canvas { display: block; }
 .xf-pos { font-size: 0.74rem; color: var(--muted); margin-top: 4px; }
 .xf-row { display: flex; gap: 6px; }
 .xf-row button { flex: 1; }
+#xf-fit.cut { border-color: var(--guide); }
+#xf-fit.cut:hover { border-color: var(--guide); }
 /* First visit: empty canvas, "Hit Randomise" and an arrow to the button */
 #empty-start { display: none; position: absolute; inset: 0; z-index: 30; background: var(--bg); align-items: center; justify-content: center; }
 body.empty-start #empty-start { display: flex; }

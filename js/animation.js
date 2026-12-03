@@ -631,6 +631,7 @@ function syncAnimButton() {
   tbA.querySelector('.tl').textContent = on ? 'Pause' : ANIM.frozen ? 'Resume' : 'Animate';
   document.getElementById('tb-anim-reset').classList.toggle('hidden', !on && !ANIM.frozen);
   document.body.classList.toggle('anim-active', on || ANIM.frozen);
+  scheduleCutOff();
   tbA.title = on ? 'Pause the animation (A)'
     : ANIM.frozen ? 'Resume the animation from where it paused (A). Editing the design shows it still again.' : 'Play the animation (A)';
 }
