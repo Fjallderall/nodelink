@@ -195,7 +195,7 @@ function drawBorder(c, o = {}) {
   if (B.border === 'none') return;
   const stencil = o.map === STENCIL_MAP;
   if (B.color && !stencil && o.raw) c = o.raw;
-  const col = B.color && !stencil ? B.color : ACCENT[S.mode] || '#ddd6c8';
+  const col = B.color && !stencil ? B.color : accentOf(S.mode);
   const lw = stencil ? Math.max(borderLw(), S.weight) : borderLw();
   c.save();
   c.globalAlpha = 1;

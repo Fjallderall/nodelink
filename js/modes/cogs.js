@@ -16,7 +16,9 @@
 // Density = how fine the teeth are, Jitter = how much the trains wander and the
 // sizes vary, Stroke weight = line width, node Size = that node's cog.
 // Options (S.cogs): spare 0–100 (cogs off the main train), spokes ('mixed',
-// 'straight', 'curved', 'holes').
+// 'straight', 'curved', 'holes'), style ('flat' solid cogs, 'line' outlines),
+// set (flat colours, COG_SETS). A saved design without a style stays 'line'.
+// cogsPaper(): the main design is on a light background (palette.js, compose.js).
 // renderCogs.last: the cogs of the last recording, for tests/cogs.py.
 // Used by: RENDERERS.
 const COG_SPOKES = ['mixed', 'straight', 'curved', 'holes'];
@@ -29,11 +31,26 @@ const COG_AXLE = 0.85;                 // axle hole radius, × m: the same on ev
 const COG_RATE = 2;                    // teeth passing a mesh per second while turning
 const COG_MAX = 420;
 const COG_COL = { node: '#e8c47a', train: '#ddd6c8', spare: '#b9a98c' };
+const COG_STYLES = ['flat', 'line'];
+// Flat print: node cogs in `node`; the others take one of three colours that
+// differs from their driver's
+const COG_SETS = {
+  poster: { bg: '#efe6d2', node: '#c8462f', rest: ['#1f3a5f', '#d99a2b', '#3f7f74'] },
+  brass: { bg: '#17120b', node: '#f0cf7a', rest: ['#c79a43', '#a57a30', '#8a6a38'] },
+  steel: { bg: '#0f1215', node: '#e8edf1', rest: ['#b4bfc8', '#87949f', '#5f7382'] },
+  copper: { bg: '#17100d', node: '#eda77a', rest: ['#c8754b', '#a5573a', '#8c6150'] },
+  mixed: { bg: '#14110e', node: '#e6bd5c', rest: ['#b8c2ca', '#c26f48', '#8f7a45'] }
+};
+const cogsPaper = () => S.mode === 'cogs' && sanCogs(S.cogs).style === 'flat' && sanCogs(S.cogs).set === 'poster';
 
 function sanCogs(v) {
   v = v || {};
   const spare = (typeof v.spare === 'number' && isFinite(v.spare)) ? Math.min(100, Math.max(0, v.spare)) : 60;
-  return { spare, spokes: COG_SPOKES.includes(v.spokes) ? v.spokes : 'mixed' };
+  return {
+    spare, spokes: COG_SPOKES.includes(v.spokes) ? v.spokes : 'mixed',
+    style: COG_STYLES.includes(v.style) ? v.style : 'line',
+    set: Object.prototype.hasOwnProperty.call(COG_SETS, v.set) ? v.set : 'poster'
+  };
 }
 
 // Where every cog goes: [{ x, y, n (teeth), r (pitch radius), a (angle of
@@ -201,16 +218,30 @@ function cogOutline(g, m, play = COG_PLAY * m, steps = 4) {
   return pts;
 }
 
-// One cog: teeth, rim, spokes or holes, hub and axle hole
-function drawCog(c, g, m, weight, style, h) {
+// One cog: teeth, rim, spokes or holes, hub and axle hole. fill: one solid
+// shape (windows and axle cut out, evenodd) with a pin in the axle, instead of
+// lines; the decorative rings are left out
+function drawCog(c, g, m, weight, style, h, fill) {
   const poly = pts => {
-    c.beginPath();
+    if (!fill) c.beginPath();
     c.moveTo(pts[0][0], pts[0][1]);
     for (let i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]);
     c.closePath();
-    c.stroke();
+    if (!fill) c.stroke();
   };
-  const circle = (x, y, r) => { c.beginPath(); c.arc(x, y, r, 0, 2 * Math.PI); c.stroke(); };
+  const circle = (x, y, r) => {
+    if (!fill) { c.beginPath(); c.arc(x, y, r, 0, 2 * Math.PI); c.stroke(); return; }
+    c.moveTo(x + r, y); c.arc(x, y, r, 0, 2 * Math.PI); c.closePath();
+  };
+  const ring = r => { if (!fill) circle(g.x, g.y, r); };
+  if (fill) c.beginPath();
+  cogBody(c, g, m, weight, style, h, poly, circle, ring);
+  if (!fill) return;
+  c.fill('evenodd');
+  c.beginPath(); c.arc(g.x, g.y, Math.max(0.4 * m, Math.min(g.r * 0.05, 0.6 * m)), 0, 2 * Math.PI); c.fill();
+}
+
+function cogBody(c, g, m, weight, style, h, poly, circle, ring) {
   const lw = weight * (g.kind === 'node' ? 1.7 : 1.25);
   c.lineWidth = lw;
   poly(cogOutline(g, m));
@@ -220,9 +251,9 @@ function drawCog(c, g, m, weight, style, h) {
   c.lineWidth = lw * 0.7;
   circle(g.x, g.y, COG_AXLE * m);
   if (rim - hub < 1.1 * m) return;                                 // too small for more
-  circle(g.x, g.y, rim);
-  circle(g.x, g.y, hub);
-  if (g.kind === 'node') circle(g.x, g.y, rim + (g.r - COG_DED * m - rim) * 0.5);
+  ring(rim);
+  ring(hub);
+  if (g.kind === 'node') ring(rim + (g.r - COG_DED * m - rim) * 0.5);
   const k = rim > 9 * m ? 6 : rim > 5 * m ? 5 : h < 0.5 ? 3 : 4;
   const p = (r, a) => [g.x + r * Math.cos(a), g.y + r * Math.sin(a)];
   if (style === 'holes') {
@@ -267,15 +298,23 @@ function renderCogs(c, nodes, density, sigma, weight, seed) {
   renderCogs.last = { gears, m };
   const sd = Math.floor(seed * 1e6) * 31 + 7;
   c.lineJoin = 'round';
+  const set = o.style === 'flat' ? COG_SETS[o.set] : null, tone = [];
   gears.forEach((g, i) => {
     const h = sr(sd + i * 5), h2 = sr(sd + i * 5 + 1);
     const style = o.spokes !== 'mixed' ? o.spokes : h2 < 0.5 ? 'straight' : h2 < 0.78 ? 'curved' : 'holes';
-    c.strokeStyle = COG_COL[g.kind];
-    c.globalAlpha = g.kind === 'spare' ? 0.8 : 1;
+    if (set) {
+      const d = g.from >= 0 ? tone[g.from] : undefined;
+      tone[i] = d === undefined ? Math.floor(h * 3) % 3 : (d + (h < 0.5 ? 1 : 2)) % 3;
+      c.fillStyle = g.node >= 0 ? set.node : set.rest[tone[i]];
+      if (g.node >= 0) tone[i] = undefined;
+    } else {
+      c.strokeStyle = COG_COL[g.kind];
+      c.globalAlpha = g.kind === 'spare' ? 0.8 : 1;
+    }
     if (g.node >= 0 && c.own) c.own(g.node);
     // rad/s: COG_RATE teeth a second at every mesh, whatever the size
     if (c.turn) c.turn(g.x, g.y, g.dir * COG_RATE * 2 * Math.PI / g.n, i, g.n);
-    drawCog(c, g, m, weight, style, h);
+    drawCog(c, g, m, weight, style, h, !!set);
     if (c.turn) c.turn(null);
     if (g.node >= 0 && c.own) c.own(-1);
   });

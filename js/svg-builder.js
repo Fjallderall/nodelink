@@ -411,10 +411,10 @@ class C2S {
         this.closePath();
     }
 
-    fill() {
+    fill(rule) {
         if (!this.path) return;
         let filter = this.state.shadowBlur > 0 ? `filter="url(#glow)"` : '';
-        this._emit(`fill="${this.state.fillStyle}" opacity="${this.state.globalAlpha}" ${filter}`, true);
+        this._emit(`fill="${this.state.fillStyle}" opacity="${this.state.globalAlpha}" ${rule === 'evenodd' ? 'fill-rule="evenodd" ' : ''}${filter}`, true);
     }
 
     stroke() {

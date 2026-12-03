@@ -207,6 +207,21 @@
     <div class="cg" id="cogs-cg">
       <label for="cogs-spare">Spare cogs <span class="val"><span id="v-cogs-spare">60</span>%</span></label>
       <input type="range" id="cogs-spare" title="Cogs: how many extra cogs hang off the trains that link the nodes (0% = only the linking trains)" min="0" max="100" step="10" value="60">
+      <label for="cogs-style">Style</label>
+      <select id="cogs-style" title="Cogs: solid shapes, or outlines">
+        <option value="flat">Flat print</option>
+        <option value="line">Line work</option>
+      </select>
+      <div id="cogs-set-row">
+        <label for="cogs-set">Cog colours</label>
+        <select id="cogs-set" title="Cogs, flat print: the colour set. Poster is on paper; the others on a dark background. The Colours section can still tint them">
+          <option value="poster">Poster</option>
+          <option value="brass">Brass</option>
+          <option value="steel">Steel</option>
+          <option value="copper">Copper</option>
+          <option value="mixed">Mixed metals</option>
+        </select>
+      </div>
       <label for="cogs-spokes">Spokes</label>
       <select id="cogs-spokes" title="Cogs: what is inside each cog">
         <option value="mixed">Mixed</option>
@@ -214,7 +229,7 @@
         <option value="curved">Curved</option>
         <option value="holes">Round holes</option>
       </select>
-      <div class="note">Every node is a big cog (set its Size on the Nodes tab); Density makes the teeth finer, Jitter lets the trains wander. Press Animate and the train turns (Turning rings / cogs).</div>
+      <div class="note">Every node is a big cog (set its Size on the Nodes tab); Density makes the teeth finer, Jitter lets the trains wander. Stroke weight only changes Line work. Press Animate and the train turns (Turning rings / cogs).</div>
     </div>
     <div class="cg" id="oil-cg">
       <label for="oil-merge">Merging <span class="val"><span id="v-oil-merge">50</span>%</span></label>
