@@ -413,7 +413,7 @@
     <div class="tgroup">
       <button class="tbtn toggle" id="btn-toggle-nodes" title="Show or hide the node handles (H)" aria-pressed="true"><span class="ti" aria-hidden="true">◎</span><span class="tl">Handles</span></button>
       <button class="tbtn toggle" id="tb-numbers" title="Show or hide the numbers on the handles (N)" aria-pressed="true"><span class="ti" aria-hidden="true">#</span><span class="tl">Numbers</span></button>
-      <button class="tbtn toggle" id="tb-cut" title="Show the traced Cricut cut (C)" aria-pressed="false"><span class="ti" aria-hidden="true">✂</span><span class="tl">Cut view</span></button>
+      <button class="tbtn toggle" id="tb-cut" title="Show the traced cut outline (C)" aria-pressed="false"><span class="ti" aria-hidden="true">✂</span><span class="tl">Cut view</span></button>
     </div>
     <div class="tgroup right" id="tb-anim-group">
       <button class="tbtn toggle" id="tb-anim" title="Play the animation (A)" aria-pressed="false"><span class="ti" aria-hidden="true">▶</span><span class="tl">Animate</span></button>
@@ -611,12 +611,12 @@
       <span id="about-title">About NodeLink</span>
       <button class="close" type="button" id="about-close" title="Close (Esc)" aria-label="Close">×</button>
     </div>
-    <p>NodeLink grows patterns between nodes you place: circuit boards, webs, lightning, nebulae, constellations, foam, microscope slides, arcane circles, schematics, stained glass, cathedral glass, vines, water circles and oil in water. Export a transparent PNG for Procreate or print, an editable SVG, or a cut file for a Cricut or laser cutter.</p>
+    <p>NodeLink grows patterns between nodes you place: circuit boards, webs, lightning, nebulae, constellations, foam, microscope slides, arcane circles, schematics, stained glass, cathedral glass, vines, water circles and oil in water. Export a transparent PNG for Procreate or print, an editable SVG, or a cut file meant for vinyl cutters and lasers (not yet tested on a machine).</p>
     <h2>How it was made</h2>
-    <p>NodeLink was vibecoded by Fjallderall with two AI models, Gemini (Google) and Claude (Anthropic). Fjallderall didn't write the code by hand, but directed the AI: came up with the idea, decided what every mode should look like and how it should behave, and kept testing on a PC, a phone and a Cricut, sending the AI back until each part looked right, ran smoothly and cut cleanly. Gemini and Claude wrote the code from those directions, over many rounds of build, test and adjust.</p>
+    <p>NodeLink was vibecoded by Fjallderall with two AI models, Gemini (Google) and Claude (Anthropic). Fjallderall didn't write the code by hand, but directed the AI: came up with the idea, decided what every mode should look like and how it should behave, and kept testing on a PC and a phone, sending the AI back to fix what didn't look or behave right. Gemini and Claude wrote the code from those directions, over many rounds of build, test and adjust.</p>
     <p>It started as an arcane tattoo generator and grew, round by round, into the pattern tool it is now.</p>
     <h2>How it works</h2>
-    <p>NodeLink is one HTML page with plain CSS and JavaScript files: no frameworks, no libraries, no build step, no server. Everything runs in your browser and your designs are never uploaded. Favourites are kept in this browser only; use Save .json to keep a design elsewhere.</p>
+    <p>NodeLink is one HTML page with plain CSS and JavaScript files: no frameworks, no build step, no server, and one bundled library (Clipper, for merging lines in the SVG export). Everything runs in your browser and your designs are never uploaded. Favourites are kept in this browser only; use Save .json to keep a design elsewhere.</p>
     <div class="about-foot">
       By Fjallderall, with Gemini and Claude<br>
       MIT licence<br>

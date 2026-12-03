@@ -10,7 +10,7 @@ A node-based pattern generator that runs in the browser. Place up to nine nodes,
 - **Exports**:
   - PNG with transparency, at a chosen size and DPI (for Procreate and print)
   - SVG (editable vector strokes)
-  - cut SVG for Cricut vinyl, iron-on, paint stencils and laser cutting, with minimum line width, gap and piece size per material
+  - cut SVG for Cricut vinyl, iron-on, paint stencils and laser cutting, with minimum line width, gap and piece size per material (not yet tested on a cutter or laser)
   - loop video (MP4, 5–60 s, Full HD, 4K or the screen's size) that plays on repeat without a visible seam, for a TV or projector
 - **Library**: save and load designs as `.json`, favourites, undo / redo.
 
@@ -18,7 +18,7 @@ Everything runs in the browser; nothing is uploaded.
 
 ## Running it
 
-Open `index.html` in a browser (double-click works). No build step, no dependencies.
+Open `index.html` in a browser (double-click works). No build step, nothing to install.
 
 ## Code layout
 

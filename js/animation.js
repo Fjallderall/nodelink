@@ -727,7 +727,7 @@ const MICRO_INFO = {
   blood: ['A blood smear under the microscope: a dense layer of drifting red blood cells and a few platelets.', ['life', 'draw', 'drift']],
   hyphae: ['Fungal hyphae under the microscope: branching, septate threads grow from the nodes and cross in layers, with soft out-of-focus threads behind.', ['life', 'draw', 'drift']]
 };
-const modeInfo = (m, layer) => m === 'microscope' ? MICRO_INFO[((layer === 2 ? S.layer.micro : S.micro) || {}).specimen] || MODE_INFO.microscope : MODE_INFO[m];
+const modeInfo = (m, layer) => m === 'microscope' ? MICRO_INFO[((layer === 2 && S.layer.micro) || S.micro || {}).specimen] || MODE_INFO.microscope : MODE_INFO[m];
 function syncModeInfo() {
   const m = editMode(), info = modeInfo(m, EDIT_L), el = document.getElementById('mode-info');
   el.classList.toggle('hidden', !info);
@@ -856,16 +856,45 @@ const pickRandom = a => a[Math.floor(Math.random() * a.length)];
 // export settings stay. Weighted so most results are usable: plain settings are
 // more likely than extremes.
 function randomizeAnim() {
-  const sug = [...new Set([[S.mode, 1], [S.layer.mode, 2]].filter(([m]) => MODE_INFO[m]).flatMap(([m, l]) => modeInfo(m, l)[1]))]
-    .filter(k => ANIM_BOOLS.includes(k) && k !== 'seasons');       // Seasons stays out (see Still open)
-  for (let i = sug.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [sug[i], sug[j]] = [sug[j], sug[i]]; }
-  const on = new Set(sug.slice(0, 2 + Math.floor(Math.random() * 2)));
-  if (on.has('flow')) on.delete('glitch');                         // Flow and Glitch exclude each other
-  ANIM_BOOLS.forEach(k => { ANIM.opts[k] = on.has(k); });
-  Object.keys(ANIM.opts2).forEach(k => delete ANIM.opts2[k]);     // both layers follow again
+  const two = hasLayer2();
+  const picks = pickEffects(two ? [suggestedFor(S.mode, 1), suggestedFor(S.layer.mode, 2)]
+    : [suggestedFor(S.mode, 1)]);
+  // A whole-design effect (Morph, Spin, Colour cycle) counts for either layer
+  const on = li => new Set(picks.filter(p => p.li === li || !ANIM_L_BOOLS.includes(p.k)).map(p => p.k));
+  const on1 = on(0), on2 = two ? on(1) : on1;
+  // With two layers Layer 2 keeps its own speeds; without, its leftovers go
+  if (!two) Object.keys(ANIM.opts2).forEach(k => delete ANIM.opts2[k]);
+  ANIM_BOOLS.forEach(k => {
+    ANIM.opts[k] = on1.has(k);
+    if (on2.has(k) === on1.has(k)) delete ANIM.opts2[k]; else ANIM.opts2[k] = on2.has(k);
+  });
   ANIM.cycleAt = ANIM.time; ANIM.nextMorph = ANIM.time + (animAnyDraw() ? ANIM_DRAW + ANIM_HOLD : ANIM_MORPH);
   syncAnimControls();
   saveUi({ anim: animSave() });
+}
+// The effects Randomise may switch on for a mode (Seasons stays out: it could
+// give a bare winter by surprise)
+function suggestedFor(m, li) {
+  return MODE_INFO[m] ? modeInfo(m, li)[1].filter(k => ANIM_BOOLS.includes(k) && k !== 'seasons') : [];
+}
+// Effects that can't play together, on either layer: Flow keyframes replace
+// live Drift, and Glitch excludes Flow
+const ANIM_CLASH = { flow: ['glitch', 'drift'], glitch: ['flow'], drift: ['flow'] };
+// 2–3 effects as { k, li } pairs, from one list of suggestions per layer. Every
+// layer gets one first; the rest come from whatever is left.
+function pickEffects(lists) {
+  const shuffle = a => {
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  };
+  const pool = shuffle(lists.flatMap((l, li) => l.map(k => ({ k, li }))));
+  const want = 2 + Math.floor(Math.random() * 2), out = [];
+  const same = (a, b) => a.k === b.k && (a.li === b.li || !ANIM_L_BOOLS.includes(a.k));
+  const fits = p => !out.some(q => same(p, q) || (ANIM_CLASH[q.k] || []).includes(p.k));
+  const take = p => { if (p && fits(p)) out.push(p); };
+  if (lists.length > 1) lists.forEach((l, li) => take(pool.find(p => p.li === li && fits(p))));
+  pool.forEach(p => { if (out.length < want) take(p); });
+  return out;
 }
 function randomizeAll() {
   const chance = p => Math.random() < p;
