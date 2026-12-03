@@ -685,6 +685,7 @@ function syncExportControls() {
   document.getElementById('ex-loop-fps').value = lv.fps;
   document.getElementById('ex-loop-size').value = lv.size;
   document.getElementById('ex-loop-bg').value = lv.bg;
+  document.getElementById('ex-loop-shape').value = lv.shape;
   const pid = cutPresetId();
   document.getElementById('ex-cutpreset').value = pid;
   document.getElementById('ex-cut-sum').textContent = (pid === 'custom' ? 'Custom' : CUT_PRESETS[pid].label) +
@@ -712,8 +713,13 @@ function updateExportReadout() {
     const lv = loopSettings(), [w, h] = loopSize(lv.size);
     // With a Page the options are pixel budgets: the page's shape at the same area
     const pg = pageActive(), sz = k => loopSize(k).join(' × ');
-    $('ex-loop-1080').textContent = pg ? `Full HD size (${sz('1080')}, page shape)` : '1920 × 1080 (Full HD)';
-    $('ex-loop-2160').textContent = pg ? `4K size (${sz('2160')}, page shape)` : '3840 × 2160 (4K)';
+    $('ex-loop-1080').textContent = pg ? `Full HD size (${sz('1080')}, page shape)` : `${sz('1080')} (Full HD)`;
+    $('ex-loop-2160').textContent = pg ? `4K size (${sz('2160')}, page shape)` : `${sz('2160')} (4K)`;
+    // A Page or this screen dictates the shape: say which instead of offering a choice
+    const lock = pg ? 'From the Page layout' : lv.size === 'screen' ? "The screen's own" : '';
+    $('ex-loop-shape').disabled = !!lock;
+    $('ex-loop-shape-lock').textContent = lock;
+    $('ex-loop-shape').value = lock ? 'lock' : lv.shape;
     $('ex-loop-screen').textContent = pg ? `This screen's size (${sz('screen')}, page shape)` : `This screen (${loopScreenSize().join(' × ')})`;
     parts.push(`${w} × ${h} px`, `${lv.secs} s`, `${lv.secs * lv.fps} frames`, 'MP4');
     $('ex-loop-bg-note').classList.toggle('hidden', !(lv.bg === 'black' && loopBgLight()));
@@ -730,7 +736,7 @@ function updateExportReadout() {
 // ── SHELL: tabs, toolbar, export drawer, shortcuts ─────────────────────────
 // Layout state of the page itself (tab, drawer, folded menu), saved in LS_UI.
 const LS_UI = 'nodelink.ui';
-const APP_VERSION = 'Phase 62 (03-12-2026)';   // shown in About; update with every published phase
+const APP_VERSION = 'Phase 63 (03-12-2026)';   // shown in About; update with every published phase
 // About or the loop video's progress is open: no shortcuts
 function modalOpen() { return document.getElementById('about').open || document.getElementById('loop-dlg').open; }
 function setTab(name) {
@@ -823,6 +829,7 @@ function setupShell() {
   $('ex-loop-s').addEventListener('input', e => { E.loopS = parseInt(e.target.value, 10); syncExportControls(); });
   $('ex-loop-fps').addEventListener('change', e => { E.loopFps = parseInt(e.target.value, 10); syncExportControls(); });
   $('ex-loop-size').addEventListener('change', e => { E.loopSize = e.target.value; syncExportControls(); });
+  $('ex-loop-shape').addEventListener('change', e => { E.loopShape = e.target.value; syncExportControls(); });
   $('ex-loop-bg').addEventListener('change', e => { E.loopBg = e.target.value; syncExportControls(); });
   // Esc or Cancel stops a render (the dialog stays until it has wound down)
   $('loop-cancel').addEventListener('click', () => { LOOP.cancel = true; });

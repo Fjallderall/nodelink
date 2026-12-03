@@ -18,9 +18,10 @@
 //     wall clock), H.264 in MP4 for TVs and projectors; VP9 in MP4 where the
 //     browser has no H.264 encoder (VLC and browsers play it, TVs may not).
 //     The MP4 file is written by mp4File below (no libraries).
-// Size: 16:9 (Full HD, 4K, this screen), or the Page layout's shape at the same pixel budget (loopSize).
+// Size: Full HD or 4K, landscape, portrait or square (Shape), or this screen as it is; with a Page
+// layout the page's shape at the same pixel budget (loopSize). The view is whole and centred in all of them.
 // Background: the design's own, or pure black for a projector (loopBlack).
-// Settings live in E (loopS, loopFps, loopSize, loopBg) with the other export settings.
+// Settings live in E (loopS, loopFps, loopSize, loopShape, loopBg) with the other export settings.
 // Used by: the Export drawer (ui.js).
 const LOOP_XFADE = 1;        // s: crossfade at the seam
 const LOOP_WARM = 3;         // s: the animation runs this long (not drawn) before the first frame
@@ -44,6 +45,7 @@ function loopSettings() {
     secs: Number.isFinite(s) ? Math.max(LOOP_S_MIN, Math.min(LOOP_S_MAX, s)) : 10,
     fps: +E.loopFps === 60 ? 60 : 30,
     size: E.loopSize in LOOP_SIZES || E.loopSize === 'screen' ? E.loopSize : '1080',
+    shape: E.loopShape === 'portrait' || E.loopShape === 'square' ? E.loopShape : 'landscape',
     bg: E.loopBg === 'black' ? 'black' : 'design'
   };
 }
@@ -58,10 +60,17 @@ function loopScreenSize() {
 // With a Page layout the video takes the page's shape (bleed included, as on
 // the canvas): the size setting is a pixel budget (the area and the longest
 // side of its 16:9 box), so A4 portrait at Full HD is 1210 × 1712, not a thin
-// strip inside 1920 × 1080. Without a page the box itself is the size.
+// strip inside 1920 × 1080. Without a page the Shape setting turns the box
+// (portrait 1080 × 1920) or squares it on its short side (1080 × 1080, which
+// players that stop at 1080 lines can take); this screen keeps its own shape.
+function loopShaped(size, shape) {
+  if (size === 'screen') return loopScreenSize();
+  const [w, h] = LOOP_SIZES[size];
+  return shape === 'portrait' ? [h, w] : shape === 'square' ? [h, h] : [w, h];
+}
 function loopSize(size) {
-  const box = size === 'screen' ? loopScreenSize() : LOOP_SIZES[size];
-  if (!pageActive()) return box;
+  if (!pageActive()) return loopShaped(size, loopSettings().shape);
+  const box = loopShaped(size, 'landscape');
   const f = pageRect(true), a = f.w / f.h;
   let h = Math.sqrt(box[0] * box[1] / a), w = h * a;
   const k = Math.min(1, Math.max(box[0], box[1]) / Math.max(w, h));
