@@ -430,7 +430,7 @@
   <div id="canvas-container">
     <canvas id="main-canvas"></canvas>
     <div id="node-layer" class="node-overlay"></div>
-    <div id="empty-start"><div id="empty-hint"><b>Hit Randomise</b><span>for a first design, then make it your own</span></div></div>
+    <div id="empty-start"><div id="empty-hint"><b>Hit Randomise</b><span class="first-only">for a first design, then make it your own</span><span class="replay-only">for a new design. Undo brings this one back</span><button type="button" class="replay-only" id="empty-skip">Skip tour</button></div></div>
   </div>
   <svg id="empty-arrow" aria-hidden="true"><path d=""/></svg>
   <div id="anim-hint" class="hidden" role="status" title="Click to dismiss"><b>Now press Animate</b><span>to see your design move</span></div>
@@ -599,10 +599,11 @@
     <button class="zbtn" id="btn-zo" title="Zoom out">−</button>
     <button class="zbtn" id="btn-zr" title="Fit view">⟲</button>
     <button class="zbtn toggle" id="btn-move" aria-pressed="false" title="Move design: dragging the background moves the design, not the view (M)">✥</button>
-    <button class="zbtn toggle" id="help-btn" aria-pressed="false" title="Help: point at anything to see what it does. ? again or Esc to stop (?)">?</button>
+    <button class="zbtn toggle" id="help-btn" aria-pressed="false" title="Help: point at anything to see what it does, or replay the welcome tour. ? again or Esc to stop (?)">?</button>
   </div>
   <div id="help-tip" role="tooltip" hidden></div>
-  <div id="help-bar">Help is on: point at anything · <b>?</b> or Esc to stop</div>
+  <div id="help-bar"><span>Help is on: point at anything · <b>?</b> or Esc to stop</span><button type="button" id="help-replay">Replay welcome tour</button></div>
+  <div id="tour" role="status"></div>
   <div id="status" role="status" aria-live="polite"></div>
 
   <!-- ── ABOUT ── -->
@@ -614,7 +615,7 @@
     <p>NodeLink grows patterns between nodes you place: circuit boards, webs, lightning, nebulae, constellations, foam, microscope slides, arcane circles, schematics, stained glass, cathedral glass, vines, water circles and oil in water. Export a transparent PNG for Procreate or print, an editable SVG, or a cut file meant for vinyl cutters and lasers (not yet tested on a machine).</p>
     <h2>How it was made</h2>
     <p>NodeLink was vibecoded by Fjallderall with two AI models, Gemini (Google) and Claude (Anthropic). Fjallderall didn't write the code by hand, but directed the AI: came up with the idea, decided what every mode should look like and how it should behave, and kept testing on a PC and a phone, sending the AI back to fix what didn't look or behave right. Gemini and Claude wrote the code from those directions, over many rounds of build, test and adjust.</p>
-    <p>It started as an arcane tattoo generator and grew, round by round, into the pattern tool it is now.</p>
+    <p>It started as an arcane tattoo generator for temporary tattoos and grew, round by round, into the pattern tool it is now.</p>
     <h2>How it works</h2>
     <p>NodeLink is one HTML page with plain CSS and JavaScript files: no frameworks, no build step, no server, and one bundled library (Clipper, for merging lines in the SVG export). Everything runs in your browser and your designs are never uploaded. Favourites are kept in this browser only; use Save .json to keep a design elsewhere.</p>
     <div class="about-foot">

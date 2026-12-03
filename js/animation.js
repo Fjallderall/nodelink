@@ -660,7 +660,7 @@ function animFresh() {
   ANIM.fuTime = 0; ANIM.clk2.fu = 0;            // Fuse starts from the still's drops
 }
 function setPlaying(on, freeze = true) {
-  if (on) endAnimHint();                       // the first-visit note pointing at Animate
+  if (on) animHintDone();                      // the tour's note pointing at Animate: on to its next step
   // Resume where it paused, when the design is still the one it paused on
   const resume = on && ANIM.frozen && ANIM.frame && dlKey() === ANIM.frozenKey;
   if (on && !resume) clearAnimFrame();
