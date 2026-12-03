@@ -802,6 +802,8 @@ function syncAnimRelevance() {
     show('blink', eyesOf(li)); show('wind', WIND_MODES.includes(m)); show('rings', TURN_MODES.includes(m));
     show('current', CURRENT_MODES.includes(m)); show('twinkle', TWINKLE_MODES.includes(m));
     show('strikes', STRIKE_MODES.includes(m)); show('life', LIFE_MODES.includes(m)); show('sun', SUN_MODES.includes(m));
+    // (flat print cogs are solid shapes: no lines for Pulse to swell)
+    show('pulse', !(m === 'cogs' && sanCogs(li === 1 ? S.cogs : S.layer.cogs || S.cogs).style === 'flat'));
     show('dewroll', dewOf(li)); show('bloom', m === 'vine'); show('seasons', m === 'vine');
     show('breathe', BREATHE_MODES.includes(m)); show('ripples', m === 'water'); show('fuse', m === 'oil'); show('petals', PETAL_MODES.includes(m));
     const fxOn = { cur: ol.current && CURRENT_MODES.includes(m), tw: ol.twinkle && TWINKLE_MODES.includes(m),
@@ -816,7 +818,8 @@ function syncAnimRelevance() {
   $('an-ssspd-row').classList.toggle('hidden', !vineSeas);
   $('an-spspd-row').classList.toggle('hidden', !o.spin);
   $('an-driftamt-row').classList.toggle('hidden', !moving);
-  [1, 2].forEach(li => $(anId('drift', li)).closest('label').classList.toggle('hidden', animFlow() && !animGlitch()));   // Flow keyframes replace live drift
+  // Flow keyframes replace live drift; Cogs never drift
+  [1, 2].forEach(li => $(anId('drift', li)).closest('label').classList.toggle('hidden', (li === 1 ? S.mode : S.layer.mode) === 'cogs' || (animFlow() && !animGlitch())));
   $('an-glyphp-row').classList.toggle('hidden', !moving || !modesAll.some(m => m === 'chaosgate' || m === 'arcane'));
   syncModeInfo();
 }
@@ -934,7 +937,7 @@ function randomizeAll() {
     bloom: pickRandom(['mixed', 'blossom', 'daisy', 'rose']), tendrils: chance(0.8), veins: chance(0.85) };
   d.glass = { style: pickRandom(GLASS_STYLES), set: pickRandom(['jewel', 'jewel', 'pastel', 'amber', 'sea', 'clear']), light: chance(0.9) };
   d.oil = { merge: pickRandom([20, 40, 50, 60, 80]), rings: chance(0.8) };
-  d.cogs = { spare: pickRandom([0, 30, 60, 60, 100]), spokes: pickRandom(['mixed', 'mixed', 'mixed', 'straight', 'curved', 'holes']), style: pickRandom(['flat', 'flat', 'flat', 'line']), set: pickRandom(Object.keys(COG_SETS)), depth: chance(0.75), tooth: pickRandom(['standard', 'standard', 'square', 'pointed']) };
+  d.cogs = { spare: pickRandom([0, 30, 60, 60, 100]), spokes: pickRandom(['mixed', 'mixed', 'mixed', 'straight', 'curved', 'holes']), style: pickRandom(['flat', 'flat', 'flat', 'line']), set: pickRandom(Object.keys(COG_SETS)), depth: chance(0.75), escape: chance(0.75), beat: pickRandom(['tick', 'tick', 'smooth']), tooth: pickRandom(['standard', 'standard', 'square', 'pointed']) };
   d.water = { meet: pickRandom(['wave', 'wave', 'stop', 'cross']), spacing: pickRandom([16, 20, 24, 24, 30, 36]), drops: pickRandom([0, 20, 40, 40, 70]) };
   // Colours: a third keep the mode's own, the rest a random scheme
   if (chance(0.35)) d.palette = { mode: 'original', ink: '#000000', paper: '#ffffff', glow: '#ffffff', preset: 'custom', l2: null };

@@ -214,14 +214,21 @@
       </select>
       <div id="cogs-set-row">
         <label for="cogs-set">Cog colours</label>
-        <select id="cogs-set" title="Cogs, flat print: the colour set. Poster is on paper; the others on a dark background. The Colours section can still tint them">
-          <option value="poster">Poster</option>
+        <select id="cogs-set" title="Cogs, flat print: the colour set. The Colours section can still tint them">
           <option value="brass">Brass</option>
           <option value="steel">Steel</option>
           <option value="copper">Copper</option>
           <option value="mixed">Mixed metals</option>
         </select>
         <label class="chk" title="Cogs, flat print: a faint second plane of larger cogs behind, turning more slowly. Left out of cut files"><input type="checkbox" id="cogs-depth" checked> Depth layer</label>
+      </div>
+      <label class="chk" title="Cogs: one to three clock escapements (balance, hairspring, pallet fork, escape wheel) hung off the train. The hairsprings and their small dots are left out of cut files"><input type="checkbox" id="cogs-escape" checked> Escapement</label>
+      <div id="cogs-beat-row">
+        <label for="cogs-beat">Train movement</label>
+        <select id="cogs-beat" title="Cogs with an escapement, while animating: the whole train ticks forward beat by beat, or glides">
+          <option value="tick">Ticking</option>
+          <option value="smooth">Smooth</option>
+        </select>
       </div>
       <label for="cogs-tooth">Teeth</label>
       <select id="cogs-tooth" title="Cogs: the shape of the teeth. The layout stays the same">
@@ -236,7 +243,7 @@
         <option value="curved">Curved</option>
         <option value="holes">Round holes</option>
       </select>
-      <div class="note">Every node is a big cog (set its Size on the Nodes tab); Density makes the teeth finer, Jitter lets the trains wander. Stroke weight only changes Line work. Press Animate and the train turns (Turning rings / cogs).</div>
+      <div class="note">Every node is a big cog (set its Size on the Nodes tab); Density makes the teeth finer, Jitter adds spokes and lets the trains wander. Stroke weight only changes Line work. Press Animate and the train turns (Turning rings / cogs).</div>
     </div>
     <div class="cg" id="oil-cg">
       <label for="oil-merge">Merging <span class="val"><span id="v-oil-merge">50</span>%</span></label>
@@ -809,6 +816,7 @@
 <script src="js/modes/water.js"></script>
 <script src="js/modes/oil.js"></script>
 <script src="js/modes/cogs.js"></script>
+  <script src="js/modes/cog-escapement.js"></script>
 <script src="js/modes/lightning.js"></script>
 <script src="js/modes/nebula.js"></script>
 <script src="js/modes/microscope.js"></script>

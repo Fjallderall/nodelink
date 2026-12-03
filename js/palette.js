@@ -63,11 +63,7 @@ function makeColorMap(pal) {
   const P = c => parseColor(c) || { r: 0, g: 0, b: 0, a: 1 };
   const lumOf = c => (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b) / 255;
   const bg = pal.mode === 'original' ? P(modeBg(S.mode)) : P(pal.paper);
-  // (a light mode background is paper too)
-  // (the stencil asks for the background as it is now: STENCIL_MAP is made
-  // once, at load, and outlives mode and colour set changes)
-  const isLightBg = c => { const l = parseColor(modeBg(S.mode)); return lumOf(l) > 0.5 && c.r === l.r && c.g === l.g && c.b === l.b; };
-  const stencil = (ink) => (c) => lumOf(c) < 0.13 || isLightBg(c) ? bg : ink;
+  const stencil = (ink) => (c) => lumOf(c) < 0.13 ? bg : ink;
   const mix = (A, B, f) => ({ r: A.r + (B.r - A.r) * f, g: A.g + (B.g - A.g) * f, b: A.b + (B.b - A.b) * f });
   // Luminance range of a mode's colours: a0 and below is background, up to a1
   // (the mode's accent) runs from paper to ink, above it from ink to glow
@@ -75,11 +71,6 @@ function makeColorMap(pal) {
   const ramp = (ink, glow, mode) => {
     const { a0, a1 } = lumRange(mode);
     const own = lumOf(P(modeBg(mode))) + 0.012;   // the mode's own background fill stays background
-    // A mode on a light background (flat cogs on paper): darker = more ink
-    if (own > 0.5) return (c) => {
-      const L = lumOf(c);
-      return L >= own - 0.06 ? bg : mix(bg, ink, Math.min(1, Math.pow((own - L) / (own - 0.2), 0.5)));
-    };
     return (c) => {
       const L = lumOf(c);
       if (L <= Math.max(a0, own)) return bg;

@@ -4,8 +4,8 @@
 // (screen view, export layout); both end in renderDesign.
 const ACCENT = { pcb: '#22d0ff', foam: '#ddd6c8', web: '#ddd6c8', constellation: '#e4ddd0',
   cogs: '#e8c47a', chaosgate: '#e4ddd0', arcane: '#e4ddd0', stained: '#d9cfbd', spiderweb: '#eef3f6', nebula: '#c9b8ff', lightning: '#cfe0ff', microscope: '#bfe9dc', vine: '#b5d29a', glass: '#e6cf8a', water: '#cfe8f2', oil: '#f2c96b' };
-// A mode's main line colour as it stands (flat cogs on paper need a dark one)
-function accentOf(mode) { return mode === 'cogs' && cogsPaper() ? '#1f3a5f' : ACCENT[mode] || '#ddd6c8'; }
+// A mode's main line colour
+function accentOf(mode) { return ACCENT[mode] || '#ddd6c8'; }
 function modeBg(mode) {
   if (mode === 'spiderweb') return '#0b0e11';
   if (mode === 'nebula') return '#05040c';
@@ -17,8 +17,7 @@ function modeBg(mode) {
   if (mode === 'oil') return '#050d1a';
   if (mode === 'cogs') {
     const o = sanCogs(S.cogs);
-    // (the light background only when cogs are the main design)
-    return o.style !== 'flat' ? '#110c07' : o.set === 'poster' && S.mode !== 'cogs' ? '#110c07' : COG_SETS[o.set].bg;
+    return o.style !== 'flat' ? '#110c07' : COG_SETS[o.set].bg;
   }
   return (mode === 'pcb' || mode === 'constellation') ? '#040a14' : '#080808';
 }

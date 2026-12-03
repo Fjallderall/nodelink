@@ -13,14 +13,15 @@
 //      and stays clear of all others.
 //   4. A cog's angle follows from its driver's, so tooth meets gap; its speed
 //      is -driver × driver teeth / own teeth (Rec.turn, Turning cogs).
-// Density = how fine the teeth are, Jitter = how much the trains wander and the
-// sizes vary, Stroke weight = line width, node Size = that node's cog.
+// Density = how fine the teeth are, Jitter = more spokes or holes, and how much
+// the trains wander and the sizes vary, Stroke weight = line width, node Size = that node's cog.
 // Depth layer (cogsDeep): a faint, slower second plane behind (flat only).
 // Options (S.cogs): depth true/false (a saved design without it: off), spare 0–100 (cogs off the main train), spokes ('mixed',
 // 'straight', 'curved', 'holes'), style ('flat' solid cogs, 'line' outlines),
 // set (flat colours, COG_SETS), tooth (COG_TEETH; the layout is the same for
 // every shape). A saved design without a style stays 'line'.
-// cogsPaper(): the main design is on a light background (palette.js, compose.js).
+// escape (true/false; a saved design without it: off) hangs 1–3 clock
+// escapements off the train, beat ('tick' / 'smooth'): cog-escapement.js.
 // renderCogs.last: the cogs of the last recording, for tests/cogs.py.
 // Used by: RENDERERS.
 const COG_SPOKES = ['mixed', 'straight', 'curved', 'holes'];
@@ -34,9 +35,10 @@ const COG_RATE = 2;                    // teeth passing a mesh per second while 
 const COG_MAX = 420;
 const COG_BRANCH = 2;                  // most spares in a row off a train
 // Depth layer: a second plane of larger teeth, turning slower, faint
-const COG_DEEP = { scale: 1.7, rate: 0.4, spare: 50, alpha: 0.17, alphaDark: 0.22 };
+const COG_DEEP = { scale: 1.7, rate: 0.4, spare: 50, alpha: 0.22 };
 const COG_COL = { node: '#e8c47a', train: '#ddd6c8', spare: '#b9a98c' };
 const COG_STYLES = ['flat', 'line'];
+const COG_BEATS = ['tick', 'smooth'];
 // Tooth shapes. add: tooth height above the pitch circle, × m. point: the
 // tooth is a straight-sided spike, this half-width (× m) 0.8 m below the pitch
 // circle, running out to nothing at the tip (pointed); half: half its width
@@ -49,13 +51,11 @@ const COG_TEETH = {
 // Flat print: node cogs in `node`; the others take one of three colours that
 // differs from their driver's
 const COG_SETS = {
-  poster: { bg: '#efe6d2', node: '#c8462f', rest: ['#1f3a5f', '#d99a2b', '#3f7f74'] },
   brass: { bg: '#17120b', node: '#f0cf7a', rest: ['#c79a43', '#a57a30', '#8a6a38'] },
   steel: { bg: '#0f1215', node: '#e8edf1', rest: ['#b4bfc8', '#87949f', '#5f7382'] },
   copper: { bg: '#17100d', node: '#eda77a', rest: ['#c8754b', '#a5573a', '#8c6150'] },
   mixed: { bg: '#14110e', node: '#e6bd5c', rest: ['#b8c2ca', '#c26f48', '#8f7a45'] }
 };
-const cogsPaper = () => S.mode === 'cogs' && sanCogs(S.cogs).style === 'flat' && sanCogs(S.cogs).set === 'poster';
 
 function sanCogs(v) {
   v = v || {};
@@ -63,8 +63,10 @@ function sanCogs(v) {
   return {
     spare, spokes: COG_SPOKES.includes(v.spokes) ? v.spokes : 'mixed',
     style: COG_STYLES.includes(v.style) ? v.style : 'line',
-    set: Object.prototype.hasOwnProperty.call(COG_SETS, v.set) ? v.set : 'poster',
+    set: Object.prototype.hasOwnProperty.call(COG_SETS, v.set) ? v.set : 'brass',
     depth: v.depth === true,
+    escape: v.escape === true,
+    beat: COG_BEATS.includes(v.beat) ? v.beat : 'tick',
     tooth: Object.prototype.hasOwnProperty.call(COG_TEETH, v.tooth) ? v.tooth : 'standard'
   };
 }
@@ -79,7 +81,9 @@ function cogLayout(nodes, density, sigma, seed, o) {
   const gears = [];
   const mk = (x, y, n, extra) => ({ x, y, n, r: m * n / 2, a: 0, dir: 1, from: -1, node: -1, kind: 'train', ...extra });
   const tips = 2 * COG_ADD * m + COG_CLEAR * m;       // centre distance beyond the pitch radii for no contact
-  const clear = (x, y, r, skipA, skipB) => gears.every(g => g === skipA || g === skipB || Math.hypot(x - g.x, y - g.y) >= r + g.r + tips);
+  const blocks = [];                                  // room taken by parts that are not cogs (balances)
+  const clear = (x, y, r, skipA, skipB) => gears.every(g => g === skipA || g === skipB || Math.hypot(x - g.x, y - g.y) >= r + g.r + tips)
+    && blocks.every(b => Math.hypot(x - b.x, y - b.y) >= r + b.r + (COG_ADD + COG_CLEAR) * m);
 
   // Node cogs: sized by the node spacing and node Size, shrunk until apart
   let nn = 0;
@@ -187,14 +191,17 @@ function cogLayout(nodes, density, sigma, seed, o) {
     waiting.splice(waiting.indexOf(done), 1);
   }
 
+  const RG = fillRegion();
   // Spare cogs fill in round the trains: a few large ones first, then middle
   // sizes, then small ones. Each is the best of several free spots: the one
   // nestled among the most cogs, so gaps fill up and branches don't straggle
   // (a spare hangs at most COG_BRANCH spares away from a train)
-  const RG = fillRegion();
   const reach = base * 2;
   const spare = Math.round(o.spare / 100 * (14 + density * 7) * (RG ? RG.scale(nn + reach) : 1));
-  const linked = gears.filter(g => g === usable[0] || g.from >= 0);
+  // Escapements come before the spares, which then keep clear of them
+  if (o.escape) escPlace({ gears, blocks, hosts: gears.filter(g => g === usable[0] || g.from >= 0), m, want: usable.length > 6 ? 3 : usable.length > 3 ? 2 : 1,
+    seed, mesh, mk, clear, RG, centre: { x: usable.reduce((v, g) => v + g.x, 0) / usable.length, y: usable.reduce((v, g) => v + g.y, 0) / usable.length } });
+  const linked = gears.filter(g => g.kind !== 'esc' && (g === usable[0] || g.from >= 0));
   const inside = (x, y, r) => RG
     ? [0, 1, 2, 3, 4, 5, 6, 7].every(k => RG.has({ x: x + Math.cos(k * Math.PI / 4) * r, y: y + Math.sin(k * Math.PI / 4) * r }))
     : usable.some(g => Math.hypot(x - g.x, y - g.y) <= g.r + reach);
@@ -301,7 +308,10 @@ function cogBody(c, g, m, weight, style, h, poly, circle, ring) {
   ring(rim);
   ring(hub);
   if (g.kind === 'node') ring(rim + (g.r - COG_DED * m - rim) * 0.5);
-  const k = rim > 9 * m ? 6 : rim > 5 * m ? 5 : h < 0.5 ? 3 : 4;
+  const k0 = rim > 9 * m ? 6 : rim > 5 * m ? 5 : h < 0.5 ? 3 : 4;
+  // Jitter adds spokes (or holes), a different number per cog (g.busy), as far
+  // as there is room for windows between them
+  const k = Math.max(k0, Math.min(k0 + Math.round((g.busy || 0) * k0), Math.floor((rim + hub) / (1.5 * m))));
   const p = (r, a) => [g.x + r * Math.cos(a), g.y + r * Math.sin(a)];
   if (style === 'holes') {
     const mid = (rim + hub) / 2, rr = Math.min((rim - hub) * 0.36, mid * Math.sin(Math.PI / k) * 0.8);
@@ -313,7 +323,7 @@ function cogBody(c, g, m, weight, style, h, poly, circle, ring) {
   const ro = rim - gapR, ri = hub + gapR;
   if (ro - ri < 0.6 * m) return;
   const bend = style === 'curved' ? 0.75 : 0;
-  const spoke = Math.max(0.55 * m, g.r * 0.075);                   // half a spoke's width
+  const spoke = Math.max(0.4 * m, Math.max(0.55 * m, g.r * 0.075) * Math.sqrt(k0 / k));   // half a spoke's width
   for (let i = 0; i < k; i++) {
     const a0 = g.a + i * 2 * Math.PI / k, a1 = a0 + 2 * Math.PI / k;
     const edge = (r, a, side) => p(r, a + side * Math.asin(Math.min(0.9, spoke / r)) + bend * ((r - ri) / (ro - ri) - 0.5));
@@ -349,10 +359,9 @@ function cogsDeep(c, nodes, density, sigma, seed, o, set, front) {
   const edge = (f, q) => f(...front.map(g => q(g, g.r + front.m)));
   const x0 = edge(Math.min, (g, r) => g.x - r), x1 = edge(Math.max, (g, r) => g.x + r);
   const y0 = edge(Math.min, (g, r) => g.y - r), y1 = edge(Math.max, (g, r) => g.y + r);
-  const dark = o.set !== 'poster' || S.mode !== 'cogs';
   const b = new Rec();
   b.fillStyle = set.rest[0];
-  b.globalAlpha = dark ? COG_DEEP.alphaDark : COG_DEEP.alpha;
+  b.globalAlpha = COG_DEEP.alpha;
   b.lineJoin = 'round';
   const shown = [];
   gears.forEach((g, i) => {
@@ -375,6 +384,9 @@ function renderCogs(c, nodes, density, sigma, weight, seed) {
   const { gears, m } = cogLayout(nodes, density, sigma, seed, o);
   renderCogs.last = { gears, m };
   const sd = Math.floor(seed * 1e6) * 31 + 7;
+  // With an escapement the whole front train ticks (or not) and loops by ESC.loop teeth
+  const escs = gears.filter(g => g.kind === 'esc');
+  const beat = escs.length ? { step: ESC.loop, tick: o.beat === 'tick' } : undefined;
   c.lineJoin = 'round';
   const set = o.style === 'flat' ? COG_SETS[o.set] : null, tone = [];
   if (set && o.depth && c.ops && gears.length) {
@@ -384,6 +396,7 @@ function renderCogs(c, nodes, density, sigma, weight, seed) {
   gears.forEach((g, i) => {
     g.tooth = o.tooth;
     const h = sr(sd + i * 5), h2 = sr(sd + i * 5 + 1);
+    g.busy = sigma / 100 * (0.4 + 1.2 * sr(sd + i * 5 + 2));
     const style = o.spokes !== 'mixed' ? o.spokes : h2 < 0.5 ? 'straight' : h2 < 0.78 ? 'curved' : 'holes';
     if (set) {
       const d = g.from >= 0 ? tone[g.from] : undefined;
@@ -391,15 +404,18 @@ function renderCogs(c, nodes, density, sigma, weight, seed) {
       c.fillStyle = g.node >= 0 ? set.node : set.rest[tone[i]];
       if (g.node >= 0) tone[i] = undefined;
     } else {
-      c.strokeStyle = COG_COL[g.kind];
+      c.strokeStyle = COG_COL[g.kind] || COG_COL.train;
       c.globalAlpha = g.kind === 'spare' ? 0.8 : 1;
     }
     if (g.node >= 0 && c.own) c.own(g.node);
     // rad/s: COG_RATE teeth a second at every mesh, whatever the size
-    if (c.turn) c.turn(g.x, g.y, g.dir * COG_RATE * 2 * Math.PI / g.n, i, g.n);
-    drawCog(c, g, m, weight, style, h, !!set);
+    if (c.turn) c.turn(g.x, g.y, g.dir * COG_RATE * 2 * Math.PI / g.n, i, g.n, beat);
+    if (g.kind === 'esc') drawCarrier(c, g, m, weight, !!set); else drawCog(c, g, m, weight, style, h, !!set);
     if (c.turn) c.turn(null);
     if (g.node >= 0 && c.own) c.own(-1);
   });
+  // Over every cog: the escapements' own parts
+  c.globalAlpha = 1;
+  escs.forEach(g => { const i = gears.indexOf(g); drawEscapement(c, g, m, weight, set, tone[i], beat.tick, i); });
   c.globalAlpha = 1;
 }

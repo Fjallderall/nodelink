@@ -34,6 +34,8 @@ SCEN = {
     # Whole ring turns and no crossfade (Phase 64): the seam must be an ordinary step
     'rings-whole': "S.mode='arcane'; E.loopRings=true; E.loopFade=0; Object.assign(ANIM.opts,{draw:false,drift:false,rings:true});",
     'fade-3s': "S.mode='constellation'; E.loopFade=3; Object.assign(ANIM.opts,{twinkle:true,drift:true});",
+    # Cogs with an escapement (Phase 70): the ticking train and balance through the seam
+    'cogs-esc': "S.mode='cogs'; S.cogs=sanCogs({spare:60,style:'flat',set:'brass',depth:true,escape:true}); Object.assign(ANIM.opts,{draw:false,drift:false,rings:true});",
     'oil-fuse': "S.mode='oil'; Object.assign(ANIM.opts,{fuse:true,fuSpd:1.3,drift:true});",
 }
 SECS = {'spin6': 15}   # Spin nudged to 1/6 turn (−17%), Colour cycle exactly one turn

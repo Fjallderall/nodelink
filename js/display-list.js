@@ -62,12 +62,29 @@ Rec.prototype.own = function (i) { (this.ops.own || (this.ops.own = [])).push(th
 // list of { i0, i1, x, y, w, id } (op indexes, in recording order, not
 // nested; id: the band's hash, the same across re-recordings);
 // the ops themselves are unchanged, so stills and exports are not affected.
-// teeth (Cogs): the group is a cog with that many teeth (ringSpeed).
-Rec.prototype.turn = function (x, y, w, id, teeth) {
+// teeth (Cogs): the group is a cog with that many teeth (ringSpeed). more
+// (Cogs with an escapement): step = a loop moves a multiple of that many
+// teeth; tick = it moves in beats; part = 'wheel' | 'fork' | 'balance' |
+// 'spring' (cogBeatAngle); spring = the hairspring, redrawn instead of turned.
+Rec.prototype.turn = function (x, y, w, id, teeth, more) {
   const L = this.ops.turns || (this.ops.turns = []);
   if (x === null) { if (L.length && L[L.length - 1].i1 < 0) L[L.length - 1].i1 = this.ops.length; }
-  else L.push({ i0: this.ops.length, i1: -1, x, y, w, id, teeth });
+  else L.push({ i0: this.ops.length, i1: -1, x, y, w, id, teeth, ...more });
 };
+// nocut() … nocut(): ops left out of cut files (hairsprings)
+Rec.prototype.nocut = function () {
+  const L = this.ops.nocut || (this.ops.nocut = []);
+  L.push(this.ops.length);
+};
+// A copy of ops that paints nothing in its nocut ranges, op for op (so every
+// side list still points at the right places)
+function cutOps(ops) {
+  const out = Object.assign(ops.slice(), ops), L = ops.nocut;
+  for (let k = 0; k + 1 < L.length; k += 2) for (let i = L[k]; i < L[k + 1]; i += 3) {
+    if (out[i] === 0 && (out[i + 1] === 'stroke' || out[i + 1] === 'fill')) { out[i + 1] = 'beginPath'; out[i + 2] = []; }
+  }
+  return out;
+}
 
 // Life (Microscope): life(g) … life(null) marks a group of ops: an organism
 // that swims, or a cell whose membrane wobbles and cilia beat. A side list
@@ -489,7 +506,8 @@ function ringSpeed(T, rl) {
   // Cogs: rounding each cog's turns would break the mesh. Instead every cog
   // moves the same whole number of teeth per loop (w × teeth is alike for all)
   if (T.teeth) {
-    const k = Math.max(1, Math.round(Math.abs(T.w) * T.teeth * rl.dur / (2 * Math.PI)));
+    const step = T.step || 1;
+    const k = step * Math.max(1, Math.round(Math.abs(T.w) * T.teeth * rl.dur / (2 * Math.PI * step)));
     return Math.sign(T.w) * k * 2 * Math.PI / (T.teeth * rl.dur);
   }
   if (!rl.whole) return T.w;
@@ -497,12 +515,17 @@ function ringSpeed(T, rl) {
   if (n === undefined) rl.turns.set(T.id, n = Math.max(1, Math.round(Math.abs(T.w) * rl.dur / (2 * Math.PI))));
   return Math.sign(T.w) * n * 2 * Math.PI / rl.dur;
 }
+// How far turning group T stands from its still pose after rt seconds
+function turnAngle(T, rt, rl) {
+  const a = ringSpeed(T, rl) * rt;
+  return T.tick || (T.part && T.part !== 'wheel') ? cogBeatAngle(T, a) : a;
+}
 function replayAnim(ops, c, alphaMul, lwMul, prog = 1, np = null, rt = 0, lt = null, rl = null) {
   const A = prog < 1 ? (np ? animTimesNode(ops) : animTimes(ops)) : null, tau0 = A ? prog * A.max : Infinity;
   let tau = tau0;
   // Turning rings: rotate round the group's centre from i0 until i1
   const TL = rt && ops.turns ? ops.turns : null;
-  let tj = 0, tOn = null;
+  let tj = 0, tOn = null, tA = 0;
   const turnBy = (T, a) => { c.translate(T.x, T.y); c.rotate(a); c.translate(-T.x, -T.y); };
   // Life: move the group (organisms swim), redraw it live (wobble, beat, lobes)
   const LL = lt != null && ops.life ? ops.life : null;
@@ -540,8 +563,15 @@ function replayAnim(ops, c, alphaMul, lwMul, prog = 1, np = null, rt = 0, lt = n
       if (skip) continue;
     }
     if (TL) {
-      if (tOn && i >= tOn.i1) { turnBy(tOn, -ringSpeed(tOn, rl) * rt); tOn = null; }
-      if (!tOn && tj < TL.length && i >= TL[tj].i0) { tOn = TL[tj++]; if (tOn.i1 < 0) tOn.i1 = ops.length; turnBy(tOn, ringSpeed(tOn, rl) * rt); }
+      if (tOn && i >= tOn.i1) { turnBy(tOn, -tA); tOn = null; }
+      if (!tOn && tj < TL.length && i >= TL[tj].i0) {
+        const T = TL[tj++];
+        if (T.i1 < 0) T.i1 = ops.length;
+        if (!T.spring) { tOn = T; tA = turnAngle(T, rt, rl); turnBy(T, tA); }
+        // The hairspring changes shape: drawn live instead of the recorded ops
+        // (those, unmoved, while it is still drawing on)
+        else if (!A) { escSpringDraw(c, T.spring, turnAngle(T, rt, rl)); i = T.i1 - 3; k = T.i1 / 3 - 1; continue; }
+      }
     }
     if (LL) {
       if (lOn && i >= lOn.i1) { if (lMv) moveBy(lOn, lMv, true); lOn = lMv = null; }
@@ -576,7 +606,7 @@ function replayAnim(ops, c, alphaMul, lwMul, prog = 1, np = null, rt = 0, lt = n
     }
     c[m](...ops[i + 2]);
   }
-  if (tOn) turnBy(tOn, -ringSpeed(tOn, rl) * rt);
+  if (tOn) turnBy(tOn, -tA);
   if (lOn && lMv) moveBy(lOn, lMv, true);
   if (gOn && gX) growBy(c, gOn, gX, true);
 }

@@ -606,7 +606,7 @@ function symState(c, F, o) {
 // F: the animation frame of the list's layer, ANIM.frame or ANIM.frame.l2)
 // A list with a plane behind it (ops.back: the Cogs depth layer, main design
 // only) gets that drawn first of all, behind Layer 2 and every symmetry copy.
-// The cut (a plain stencil render) leaves it out.
+// The cut (a plain stencil render) leaves it out, and what is marked nocut.
 function symLists(dl, F, D) {
   const alpha = S.layer.strength / 100, lists = [];
   // Strikes: the resting discharge is dimmed, the strikes draw over it
@@ -620,7 +620,7 @@ function symLists(dl, F, D) {
     if (it.alpha > 0.003) lists.push([it.dl.main, it.alpha * strikeRest(S.mode, F), it.prog, addWarps(addWarps(it.warp, it.windM), breath(it.dl.main, S.mode, F)), false, 1, F]);
   });
   else { if (dl.layer) lists.push([dl.layer, alpha, 1, null, true, alpha]); lists.push([dl.main, 1, 1, null, false, 1]); }
-  if (D.plain && D.map === STENCIL_MAP) return lists;
+  if (D.plain && D.map === STENCIL_MAP) return lists.map(L => L[0].nocut ? [cutOps(L[0]), ...L.slice(1)] : L);
   const backs = lists.filter(L => !L[4] && L[0].back).map(L => { L[0].back.deep = true; return [L[0].back, ...L.slice(1)]; });
   return [...backs, ...lists];
 }

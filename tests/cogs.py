@@ -68,7 +68,7 @@ with sync_playwright() as p:
       S.mode = 'cogs'; S.density = 5; S.sigma = 40; S.seed = 22; S.layer.mode = 'none'; S.sym = { n: 1, mirror: false }; S.boundary.shape = 'none';
       S.nodes = [[-170, -130], [180, -170], [0, 160]].map(p => ({ x: p[0], y: p[1], size: 1, w: 1 }));
       const run = depth => {
-        S.cogs = sanCogs({ spare: 60, style: 'flat', set: 'poster', depth }); update();
+        S.cogs = sanCogs({ spare: 60, style: 'flat', set: 'brass', depth }); update();
         const P = cutPrep(600); let ink = 0, h = 0;
         for (let i = 0; i < P.rgba.length; i += 4) { if (P.rgba[i] < 128) ink++; h = (h * 31 + P.rgba[i]) | 0; }
         const ops = record(x => renderMode(x, 'cogs', 5, 1, 0.22));
@@ -91,7 +91,7 @@ with sync_playwright() as p:
     # Phase 69: every tooth shape meshes without overlap, same layout
     for tooth in ('standard', 'square', 'pointed'):
         r = pg.evaluate("""tooth => {
-          S.cogs = sanCogs({ spare: 60, style: 'flat', set: 'poster', tooth }); S.density = 6; S.seed = 33; update();
+          S.cogs = sanCogs({ spare: 60, style: 'flat', set: 'brass', tooth }); S.density = 6; S.seed = 33; update();
           const L = cogLayout(S.nodes, 6, 60, 33, S.cogs);
           const pairs = [[10, 10], [10, 40], [13, 13], [16, 34], [60, 120]];
           const sized = pairs.map(([a, b]) => {
@@ -115,6 +115,36 @@ with sync_playwright() as p:
         if shots:
             pg.wait_for_timeout(300)
             pg.screenshot(path=str(shots / ('teeth-%s.png' % tooth)))
+    # Phase 70: escapements: placed clear, pallets never cut into the wheel,
+    # everything back where it started after a loop step, hairspring not in the cut
+    r = pg.evaluate("""() => {
+      const pts = [[-190,-140],[200,-160],[20,180],[-230,140],[260,150],[0,-260],[-300,-20]];
+      S.mode = 'cogs'; S.layer.mode = 'none'; S.sym = { n: 1, mirror: false }; S.boundary.shape = 'none';
+      const placed = [3, 5, 7].map(n => {
+        S.nodes = pts.slice(0, n).map(p => ({ x: p[0], y: p[1], size: 1, w: 1 }));
+        const o = sanCogs({ spare: 100, escape: true }), L = cogLayout(S.nodes, 5, 40, 0.33, o);
+        const E = L.gears.filter(g => g.kind === 'esc');
+        const gap = Math.min(...E.map(e => { const B = escPoints(e, L.m).B; return Math.min(...L.gears.filter(g => g !== e).map(g => Math.hypot(B.x - g.x, B.y - g.y) - g.r - ESC.bal * L.m)) / L.m; }));
+        return [E.length, gap];
+      });
+      const poses = [1, -1].flatMap(dir => Array.from({ length: 96 }, (_, i) => {
+        const m = 10, g = { x: 0, y: 0, n: 16, r: 80, dir, esc: 0.3, a: 0 }, tau = ESC.beat * 4 * i / 96;
+        const F = escForkShapes(g, m, escForkAt(tau));
+        return { wheel: escWheelOutline(g, m, escWheelAngle(g) + dir * escTickTau(tau) * 2 * Math.PI / 16), parts: F.arms.concat(F.jewels) };
+      }));
+      const closes = [escForkAt(4) - escForkAt(0), escBalanceAt(4) - escBalanceAt(0), escTickTau(4) - 4];
+      S.cogs = sanCogs({ spare: 60, style: 'flat', set: 'brass', escape: true }); update();
+      const ops = record(x => renderMode(x, 'cogs', 5, 1, 0.33));
+      const loop = [5, 10, 60].every(dur => ops.turns.every(t => { const teeth = Math.abs(ringSpeed(t, { dur })) * dur * t.teeth / (2 * Math.PI); return Math.abs(teeth / 4 - Math.round(teeth / 4)) < 1e-9; }));
+      const strokes = L => L.filter((v, i) => i % 3 === 1 && (v === 'stroke' || v === 'fill')).length;
+      return { placed, poses, closes, loop, cut: strokes(ops) - strokes(cutOps(ops)), old: sanCogs({ spare: 60 }).escape };
+    }""")
+    worst = max(Polygon(s['wheel']).intersection(Polygon(q)).area / 100 for s in r['poses'] for q in s['parts'])
+    ok = (all(1 <= n <= 3 and gap >= 0.4 for n, gap in r['placed']) and worst < 0.01 and max(map(abs, r['closes'])) < 1e-9
+          and r['loop'] and r['cut'] > 0 and r['old'] is False)
+    bad += not ok
+    print(('ok ' if ok else 'FAIL'), 'escapement: placed %s, pallet overlap %.4f m², loop closes %s, whole steps %s, ops left out of cut %d'
+          % ([n for n, _ in r['placed']], worst, max(map(abs, r['closes'])) < 1e-9, r['loop'], r['cut']))
     b.close()
 print('page errors:', errors)
 sys.exit(1 if bad or errors else 0)
