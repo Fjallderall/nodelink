@@ -15,7 +15,8 @@
 //      is -driver × driver teeth / own teeth (Rec.turn, Turning cogs).
 // Density = how fine the teeth are, Jitter = more spokes or holes, and how much
 // the trains wander and the sizes vary, Stroke weight = line width, node Size = that node's cog.
-// Depth layer (cogsDeep): a faint, slower second plane behind (flat only).
+// Depth layer (cogsDeep): a faint, slower second plane behind the main cogs,
+// over Layer 2 (flat only, main design only).
 // Options (S.cogs): depth true/false (a saved design without it: off), spare 0–100 (cogs off the main train), spokes ('mixed',
 // 'straight', 'curved', 'holes'), style ('flat' solid cogs, 'line' outlines),
 // set (flat colours, COG_SETS), tooth (COG_TEETH; the layout is the same for

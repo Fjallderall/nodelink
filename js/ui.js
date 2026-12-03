@@ -472,6 +472,7 @@ function syncVals() {
   document.getElementById('cogs-cg').classList.toggle('hidden', m !== 'cogs');
   document.getElementById('v-cogs-spare').textContent = sanCogs(lget('cogs')).spare;
   document.getElementById('cogs-set-row').classList.toggle('hidden', sanCogs(lget('cogs')).style !== 'flat');
+  document.getElementById('cogs-depth').closest('label').classList.toggle('hidden', EDIT_L === 2);   // main design only
   document.getElementById('cogs-beat-row').classList.toggle('hidden', !sanCogs(lget('cogs')).escape);
   document.getElementById('v-oil-merge').textContent = sanOil(lget('oil')).merge;
   document.getElementById('v-water-spacing').textContent = sanWater(lget('water')).spacing;
@@ -757,7 +758,7 @@ function updateExportReadout() {
 // ── SHELL: tabs, toolbar, export drawer, shortcuts ─────────────────────────
 // Layout state of the page itself (tab, drawer, folded menu), saved in LS_UI.
 const LS_UI = 'nodelink.ui';
-const APP_VERSION = 'Phase 70 (03-12-2026)';   // shown in About; update with every published phase
+const APP_VERSION = 'Phase 71 (03-12-2026)';   // shown in About; update with every published phase
 // About or the loop video's progress is open: no shortcuts
 function modalOpen() { return document.getElementById('about').open || document.getElementById('loop-dlg').open; }
 function setTab(name) {

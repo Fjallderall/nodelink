@@ -605,7 +605,7 @@ function symState(c, F, o) {
 // (prog: draw-on progress, 1 when static; base: the layer's own strength;
 // F: the animation frame of the list's layer, ANIM.frame or ANIM.frame.l2)
 // A list with a plane behind it (ops.back: the Cogs depth layer, main design
-// only) gets that drawn first of all, behind Layer 2 and every symmetry copy.
+// only) gets that drawn over all of Layer 2 and under all of the main design.
 // The cut (a plain stencil render) leaves it out, and what is marked nocut.
 function symLists(dl, F, D) {
   const alpha = S.layer.strength / 100, lists = [];
@@ -622,7 +622,8 @@ function symLists(dl, F, D) {
   else { if (dl.layer) lists.push([dl.layer, alpha, 1, null, true, alpha]); lists.push([dl.main, 1, 1, null, false, 1]); }
   if (D.plain && D.map === STENCIL_MAP) return lists.map(L => L[0].nocut ? [cutOps(L[0]), ...L.slice(1)] : L);
   const backs = lists.filter(L => !L[4] && L[0].back).map(L => { L[0].back.deep = true; return [L[0].back, ...L.slice(1)]; });
-  return [...backs, ...lists];
+  // (without one, each item keeps its Layer 2 and main lists together)
+  return backs.length ? [...lists.filter(L => L[4]), ...backs, ...lists.filter(L => !L[4])] : lists;
 }
 // Once per symmetry copy: clip to its wedge (widened by wid), place the copy,
 // then fn(Tw), Tw the transform before the copy (only when wantTw)
