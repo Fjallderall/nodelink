@@ -162,13 +162,14 @@ function renderMode(c, mode, density, weight, sd) {
 const DL = { key: null, main: null, layer: null };
 
 // Everything the recorded display list depends on (palette, symmetry, the
-// design transform, the page, the colour outside the boundary and the border's
-// thickness and colour are applied
-// when drawing, so they are not in it)
+// page, the colour outside the boundary and the border's thickness and colour
+// are applied when drawing, so they are not in it). The design transform is in
+// it only with a boundary: modes that fill the boundary (fillRegion, tileGrid)
+// map it into design space, so they record differently
 function dlKey() {
   const nodeKey = S.nodes.map(n => [n.x, n.y, n.size, n.w, n.shape]);
   const bnd = { ...S.boundary }; delete bnd.outside; delete bnd.lw; delete bnd.color;
-  return JSON.stringify([S.mode, S.density, S.sigma, S.weight, S.seed, S.dew, S.curved, S.nodeMarks, S.curve, S.pcb, S.web, S.nebula, S.lightning, S.chaos, S.stained, S.arcane, S.micro, S.vine, S.glass, S.water, S.oil, S.cogs, S.tiling, S.layer, bnd, nodeKey]);
+  return JSON.stringify([S.mode, S.density, S.sigma, S.weight, S.seed, S.dew, S.curved, S.nodeMarks, S.curve, S.pcb, S.web, S.nebula, S.lightning, S.chaos, S.stained, S.arcane, S.micro, S.vine, S.glass, S.water, S.oil, S.cogs, S.tiling, S.layer, bnd, bnd.shape !== 'none' ? S.xf : null, nodeKey]);
 }
 function getDisplayList() {
   const key = dlKey();

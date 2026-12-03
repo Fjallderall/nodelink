@@ -107,6 +107,27 @@ with sync_playwright() as p:
         return { faded, under, slow: ANIM.heavy };
     }""")
     check('slow Tiling drifts live, heavy one keeps the old design solid', live['faded'] == 0 and live['under'] == 1 and live['slow'], live)
+    # Phase 77: a design-scale change records the boundary fill again and
+    # judges the recording cost afresh; Ambient keeps its own zoom and pan
+    stale = pg.evaluate("""async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms));
+        const e = document.getElementById('xf-scale'), set = v => { e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); };
+        ANIM.heavy = true; ANIM.slow = true; ANIM.recEMA = 140;
+        set(50); await wait(800);
+        const heavy = ANIM.heavy;
+        document.getElementById('tb-anim-reset').click(); await wait(300);
+        const shown = getDisplayList().main.length; DL.key = null;
+        return { shown, fresh: getDisplayList().main.length, heavy };
+    }""")
+    check('design scale records the fill again, heavy is judged afresh', stale['shown'] == stale['fresh'] and not stale['heavy'], stale)
+    pg.evaluate('document.documentElement.requestFullscreen = null')
+    pg.keyboard.press('f'); pg.wait_for_timeout(400)
+    st = lambda: pg.evaluate('[S.zoom, S.pan.x, S.pan.y].map(v => +v.toFixed(3))')
+    pg.evaluate('S.zoom *= 1.4; S.pan = { x: 40, y: -20 }'); mine = st()
+    for w, h in ((1000, 1200), (1400, 900)):
+        pg.set_viewport_size({'width': w, 'height': h}); pg.wait_for_timeout(300)
+    check('Ambient keeps zoom and pan through window changes', st() == mine, (mine, st()))
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
     check('no page errors', not errs, errs[:3])
     b.close()
 sys.exit(0 if ok else 1)

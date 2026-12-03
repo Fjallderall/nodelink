@@ -428,7 +428,12 @@ function animRerecord(o, t, now) {
     // first frames are slow anyway (nothing cached yet), so they don't count,
     // and a design that got lighter gets live drift back (drawHeavy would
     // otherwise stay on until the mode changed)
-    if (ANIM.curKey !== '') { ANIM.drawHeavy = false; ANIM.warpSlow = 0; ANIM.warpWarm = Math.max(ANIM.warpWarm, WARP_WARM); }
+    if (ANIM.curKey !== '') {
+      ANIM.drawHeavy = false; ANIM.warpSlow = 0; ANIM.warpWarm = Math.max(ANIM.warpWarm, WARP_WARM);
+      // Recording cost too: while heavy, records are too rare to bring the
+      // average down, so Drift would stay on keyframes long after the change
+      ANIM.slow = false; ANIM.heavy = false; ANIM.recMode = '';
+    }
     [ANIM.curBase, ANIM.curBase2] = recNodes();
     ANIM.cur = animRecord(ANIM.curBase, seed, dewT, ANIM.curBase2);
     ANIM.keyRecAt = now; ANIM.keyMeasure = 2; ANIM.keyWorst = 0;   // measure the next 2 frame gaps
@@ -865,15 +870,21 @@ function syncAnimControls() {
 }
 
 // ── Ambient: your design and animation settings, full screen, no UI.
-// Only zoom and pan change (to fill the screen); they're restored on exit.
+// Only zoom and pan change (to fill the screen, or by hand); the editor's are
+// restored on exit.
 
 // The editor's square view, scaled so it fills the shorter side of the
 // screen (the canvas width always spans CC world units)
+// Rescales the current view (not the editor's), so zoom and pan set in Ambient
+// survive a window change (Alt+Tab, another screen). ANIM.ambF: the factor
+// now applied, 1 on entering. A window without a size is ignored.
 function ambientZoom() {
-  const snap = ANIM.snapshot; if (!snap) return;
-  const w = window.innerWidth, h = window.innerHeight, f = Math.min(w, h) / w;
-  S.zoom = snap.zoom * f;
-  S.pan = { x: snap.pan.x * f, y: snap.pan.y * f };
+  const w = window.innerWidth, h = window.innerHeight;
+  if (!ANIM.snapshot || !w || !h) return;
+  const f = Math.min(w, h) / w, r = f / ANIM.ambF;
+  S.zoom *= r;
+  S.pan = { x: S.pan.x * r, y: S.pan.y * r };
+  ANIM.ambF = f;
 }
 
 // A random element of a (not seeded: for Randomise only)
@@ -985,6 +996,7 @@ function enterAmbient() {
   if (ANIM.ambient) return;
   ANIM.snapshot = { zoom: S.zoom, pan: { ...S.pan }, playing: ANIM.playing, frozen: ANIM.frozen, showNodes: S.showNodes };
   ANIM.ambient = true;
+  ANIM.ambF = 1;
   if (CUT.on) setCutPreview(false);
   setDrawer(false);
   document.body.classList.add('ambient');
