@@ -385,8 +385,8 @@ body.menu-min aside { display: none; }
 /* Toolbar fold handle: phones only (the toolbar takes two rows there) */
 .tb-fold { display: none; }
 
-/* ── Phone, portrait ── */
-@media (max-width: 768px) {
+/* ── Phone, portrait (and narrow windows that are not short landscape) ── */
+@media (max-width: 768px) and (orientation: portrait), (max-width: 768px) and (min-height: 501px) {
   body { flex-direction: column; }
   aside { width: 100%; min-width: 100%; height: 42vh; height: 42dvh; border-right: none; border-top: 1px solid var(--sepia); padding: 12px 14px calc(12px + env(safe-area-inset-bottom)); order: 2; }
   main { height: 58vh; height: 58dvh; flex-grow: 0; }
@@ -410,8 +410,15 @@ body.menu-min aside { display: none; }
   #btn-ambient .tl { display: none; }
   #btn-ambient { min-width: 0; padding-left: 8px; padding-right: 8px; }
 }
+/* Small phones (320 wide, or narrow and short): icons only, so the toolbar takes two rows
+   and the canvas keeps its room. The names stay in the tooltips and the ? help */
+@media (max-width: 340px) and (orientation: portrait), (max-width: 380px) and (min-height: 501px) and (max-height: 640px) {
+  .toolbar { gap: 5px; }
+  .tbtn .tl { display: none; }
+  .toolbar .tbtn, body.anim-active .toolbar .tbtn { min-width: 40px; padding-left: 4px; padding-right: 4px; }
+}
 /* Phone, portrait: panels open as bottom sheets over the sidebar, so the design stays in view */
-@media (max-width: 768px) {
+@media (max-width: 768px) and (orientation: portrait), (max-width: 768px) and (min-height: 501px) {
   .anim-panel, .cut-panel, .drawer {
     position: fixed; top: auto; left: 0; right: 0; bottom: 0; width: auto; max-width: none;
     max-height: 42vh; max-height: 42dvh; overflow-y: auto; overscroll-behavior: contain;
@@ -437,6 +444,7 @@ body.menu-min aside { display: none; }
 @media (orientation: landscape) and (max-height: 500px) {
   :root { --sidebar: 280px; }
   h1 { display: none; }
+  .tgroup { flex: none; }
   aside { padding: 8px 12px calc(10px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
   .tabs { top: -8px; }
   .toolbar { left: 6px; right: max(6px, env(safe-area-inset-right)); top: 6px; gap: 6px; }
@@ -459,6 +467,11 @@ body.menu-min aside { display: none; }
   .anim-panel:not(.min) .sheet-min { transform: rotate(90deg); }
 }
 
+/* Narrow landscape (small phones): a slimmer sidebar leaves the canvas more width */
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 700px) {
+  :root { --sidebar: 240px; }
+}
+
 /* ── Phone toolbar space: the canvas sizes itself to the area under the toolbar ── */
 @media (max-width: 768px), (orientation: landscape) and (max-height: 500px) {
   main { padding-top: calc(var(--tb-h, 42px) + 10px); }
@@ -473,6 +486,11 @@ body.menu-min aside { display: none; }
   body.tb-min:not(.empty-start) .toolbar { display: none; }
   body.tb-min:not(.empty-start) .tb-fold { top: 0; }
   body.empty-start .tb-fold, body.ambient .tb-fold { display: none; }
+}
+
+/* ── Phones: the drawer scrolls, its Export button stays in view ── */
+@media (max-width: 768px), (orientation: landscape) and (max-height: 500px) {
+  .drawer #btn-export-go { position: sticky; bottom: 0; z-index: 2; box-shadow: 0 -8px 10px var(--ink), 0 14px 0 var(--ink); }
 }
 
 /* ── Touch screens (any size): 44 px targets ── */
@@ -493,4 +511,11 @@ body.menu-min aside { display: none; }
   input[type="range"] { height: 6px; margin: 16px 0 10px; }
   input[type="range"]::-webkit-slider-thumb { width: 22px; height: 22px; }
   input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; }
+}
+
+/* ── Small screens: the zoom buttons stand in a column beside the canvas, not across it ── */
+@media (orientation: landscape) and (max-height: 500px), (max-width: 340px), (max-width: 380px) and (max-height: 640px) {
+  .zoom-ctrl { flex-direction: column; right: 6px; bottom: 4px; gap: 3px; }
+  .zoom-ctrl .zbtn { width: 40px; height: 38px; min-height: 38px; }
+  #help-bar { right: 52px; bottom: 6px; }
 }
