@@ -93,6 +93,20 @@ with sync_playwright() as p:
                          ('sym', "S.boundary.shape='none'; S.sym={n:6,mirror:true}; S.tiling.set='moss'"), ('layer', "S.sym={n:1,mirror:false}; S.mode='cogs'; S.layer={mode:'tiling',density:5,weight:0.6,strength:50}")]:
             pg.evaluate(js + "; syncControls(); syncVals(); update(); fitView()"); pg.wait_for_timeout(700)
             pg.screenshot(path=f'{SHOT}/tiling_{name}.png')
+    # Phase 76: a slow but not heavy Tiling drifts live (no dissolve); a heavy
+    # one dissolves with the old design kept solid under the new
+    live = pg.evaluate("""async () => {
+        S.mode = 'tiling'; S.layer.mode = 'none'; S.tiling.style = 'flat'; syncControls(); update();
+        Object.assign(ANIM.opts, { drift: true, draw: false, flow: false, morph: false, pulse: false });
+        const wait = ms => new Promise(r => setTimeout(r, ms));
+        document.getElementById('tb-anim').click();
+        let faded = 0;
+        for (let k = 0; k < 40; k++) { ANIM.recEMA = 30; await wait(50); if (ANIM.prev) faded++; }
+        let under = 1;
+        for (let k = 0; k < 60; k++) { ANIM.recEMA = 150; await wait(50); if (ANIM.prev && ANIM.frame.items.length > 1) under = Math.min(under, ANIM.frame.items[0].alpha); }
+        return { faded, under, slow: ANIM.heavy };
+    }""")
+    check('slow Tiling drifts live, heavy one keeps the old design solid', live['faded'] == 0 and live['under'] == 1 and live['slow'], live)
     check('no page errors', not errs, errs[:3])
     b.close()
 sys.exit(0 if ok else 1)

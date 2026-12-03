@@ -372,6 +372,14 @@ function animMorph(o, t) {
   ANIM.curKey = '';
 }
 
+// Whether every drifting layer changes shape continuously (Tiling): a keyframe
+// dissolve then shows doubled edges, so being merely slow keeps it live and
+// only ANIM.heavy takes keyframes
+function driftContinuous() {
+  const m = [animDrifts(0) && S.mode, animDrifts(1) && S.layer && S.layer.mode].filter(Boolean);
+  return m.length > 0 && m.every(x => x === 'tiling');
+}
+
 // (Re)record when the design or the drift moved: smooth modes at most
 // ~30×/s, jumpy modes as slow keyframes that crossfade. Returns { warp }.
 function animRerecord(o, t, now) {
@@ -386,7 +394,8 @@ function animRerecord(o, t, now) {
   const dr1 = animDrifts(0), dr2 = animDrifts(1), anyDrift = !!(o.drift || animO2().drift);
   const jumpyMode = (dr1 && modeOn(DRIFT_JUMPY, 0)) || (dr2 && modeOn(DRIFT_JUMPY, 1));
   const recNodes = () => { const n1 = animNodes(t); return [n1, animNodes2(t, n1)]; };
-  const jumpy = flowKF || jumpyMode || ANIM.slow;
+  const slow = ANIM.slow && (ANIM.heavy || !driftContinuous());
+  const jumpy = flowKF || jumpyMode || slow;
   // Bloom: the vine's flowers move, so the recording is redone live (its layout stays)
   const o2 = animO2();
   const bloomLive = ((o.bloom || o.seasons) && modeOn(['vine'], 0)) || ((o2.bloom || o2.seasons) && modeOn(['vine'], 1)) || (o.fuse && modeOn(['oil'], 0)) || (o2.fuse && modeOn(['oil'], 1));
@@ -402,7 +411,7 @@ function animRerecord(o, t, now) {
   // phone): drift takes keyframes as often as the device allows and is always
   // dissolving into the next one, so it reads as slow movement rather than a
   // still that changes every few seconds
-  const slowOnly = ANIM.slow && !jumpyMode && !flowKF && anyDrift;
+  const slowOnly = slow && !jumpyMode && !flowKF && anyDrift;
   const slowKey = Math.max(SLOW_KEY_MIN, Math.min(SLOW_KEY_MAX, ANIM.recEMA * SLOW_KEY_K));
   // A design change (a slider being dragged) re-records the whole design, and
   // the new recording has no cached copies yet. On a dense design that is a
@@ -487,7 +496,10 @@ function animItems(o, t, now, warp) {
       const pa = Math.min(1, (1 - e) * XF_K), still = !ANIM.prevMorph;
       curIn2 = still && !dr2k ? 1 : curIn;
       if (still && !dr1k) curIn = 1;
-      items.push(mk(ANIM.prev, still && !dr1k ? 0 : pa, still && !dr2k ? 0 : pa, prog));
+      // A main design that covers its area (flat Tiling) keeps the old one
+      // solid under the new: two half-faded fills let the background through
+      const solid = !o.pulse && S.mode === 'tiling' && sanTiling(S.tiling).style === 'flat';
+      items.push(mk(ANIM.prev, still && !dr1k ? 0 : solid ? 1 : pa, still && !dr2k ? 0 : pa, prog));
     } else items.push(mk(ANIM.prev, 1 - f, 1 - f, 1));
   }
   const pulse = o.pulse || o2.pulse ? 0.5 + 0.5 * Math.sin(t * PULSE_RATE) : 0;
