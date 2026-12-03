@@ -376,7 +376,7 @@ function animMorph(o, t) {
 // dissolve then shows doubled edges, so being merely slow keeps it live and
 // only ANIM.heavy takes keyframes
 function driftContinuous() {
-  const m = [animDrifts(0) && S.mode, animDrifts(1) && S.layer && S.layer.mode].filter(Boolean);
+  const m = [animDrifts(0) && S.mode, animDrifts(1) && S.layer && S.layer.mode].filter(x => x && x !== 'none');
   return m.length > 0 && m.every(x => x === 'tiling');
 }
 

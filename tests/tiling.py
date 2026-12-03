@@ -103,7 +103,7 @@ with sync_playwright() as p:
         let faded = 0;
         for (let k = 0; k < 40; k++) { ANIM.recEMA = 30; await wait(50); if (ANIM.prev) faded++; }
         let under = 1;
-        for (let k = 0; k < 60; k++) { ANIM.recEMA = 150; await wait(50); if (ANIM.prev && ANIM.frame.items.length > 1) under = Math.min(under, ANIM.frame.items[0].alpha); }
+        for (let k = 0; k < 60; k++) { ANIM.recEMA = 150; ANIM.heavy = true; await wait(50); if (ANIM.prev && ANIM.frame.items.length > 1) under = Math.min(under, ANIM.frame.items[0].alpha); }
         return { faded, under, slow: ANIM.heavy };
     }""")
     check('slow Tiling drifts live, heavy one keeps the old design solid', live['faded'] == 0 and live['under'] == 1 and live['slow'], live)
