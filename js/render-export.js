@@ -92,7 +92,7 @@ function drawGuides(c, raw) {
 }
 
 // view: { scale, tx, ty } maps world → target pixels
-// opts: { map, noBackground, overlay, still, plain, noOutside }
+// opts: { map, noBackground, overlay, still, plain, noOutside, noFixed }
 // plain: leave out the overlay effects (falling petals and leaves): cut and strokes SVG
 // noOutside: leave out the outside colour (painted later by outsideAfter);
 // the stencil renders (cut, bounds) never have it
@@ -114,11 +114,16 @@ function renderToInner(raw, w, h, view, opts) {
   c.save();
   c.translate(view.tx, view.ty);
   c.scale(view.scale, view.scale);
-  renderDesign(c, { raw, map: opts.map || null, plain: !!opts.plain, outside: !opts.noOutside && opts.map !== STENCIL_MAP });
+  renderDesign(c, { raw, map: opts.map || null, plain: !!opts.plain, outside: !opts.noOutside && !opts.noFixed && opts.map !== STENCIL_MAP, noFixed: !!opts.noFixed });
 
   // Editor overlay: drawn unmapped on the live canvas only
-  if (opts.overlay) drawGuides(c, raw);
-  if (opts.overlay && S.showNodes) {
+  if (opts.overlay) drawOverlay(c, raw);
+  c.restore();
+}
+// Guides and node markers; the context has the view's transform
+function drawOverlay(c, raw) {
+  drawGuides(c, raw);
+  if (S.showNodes) {
     raw.globalAlpha = 1;
     shownNodes().forEach(n0 => {
       const n = dxf(n0);
@@ -134,7 +139,6 @@ function renderToInner(raw, w, h, view, opts) {
       raw.stroke();
     });
   }
-  c.restore();
 }
 
 // Live canvas: CC world units across, backing store scaled for HiDPI
@@ -150,10 +154,23 @@ function draw() {
   if (ANIM.pointer) ANIM.gazeTarget = { x: (ANIM.pointer.fx * canvas.width - view.tx) / view.scale, y: (ANIM.pointer.fy * canvas.height - view.ty) / view.scale };
   if (ANIM.frozen && !ANIM.playing && dlKey() !== ANIM.frozenKey) dropFrozen();
   ANIM.live = (ANIM.playing || ANIM.frozen) && !!ANIM.frame;
+  // Colour cycle: a CSS filter on the canvas (free), or baked in when chosen colours must stay
+  const hue = ANIM.live ? ANIM.hueFilter : '', bake = !!hue && keepsColours(), map = makeColorMap(S.palette);
+  canvas.style.filter = bake ? '' : hue;
   try {
-    renderTo(ctx, canvas.width, canvas.height, view, { map: makeColorMap(S.palette), overlay: !ANIM.ambient });
+    renderTo(ctx, canvas.width, canvas.height, view, { map, overlay: !ANIM.ambient && !bake, noFixed: bake });
   } finally {
     ANIM.live = false;
+  }
+  if (bake) {
+    filterCanvas(canvas, hue);
+    paintFixed(canvas, view, map, hue);
+    if (!ANIM.ambient) {
+      ctx.save();
+      ctx.translate(view.tx, view.ty); ctx.scale(view.scale, view.scale);
+      drawOverlay(paletteCtx(ctx, map), ctx);
+      ctx.restore();
+    }
   }
   if (CUT.on) drawCutPreview(ctx, view);
 }
@@ -663,18 +680,23 @@ function exportPNG() {
     const L = exportLayout(exportPx());
     const map = makeColorMap(S.palette);
     // Transparent: the background goes, an outside colour stays as chosen
-    const ec = renderRaster(L, map, { noOutside: E.transparent });
+    // Paused with Colour cycle: the hue on screen is a filter; bake it in
+    const hue = frozenFrame() ? ANIM.hueFilter : '', fixed = !!hue && keepsColours();
+    const ec = renderRaster(L, map, { noOutside: E.transparent, noFixed: fixed });
     if (E.transparent) {
       const bg = S.palette.mode === 'original' ? parseColor(modeBg(S.mode)) : parseColor(S.palette.paper);
       colorToAlpha(ec, bg);
-      outsideAfter(ec, L.view);
+      if (!fixed) outsideAfter(ec, L.view);
     }
-    // Paused with Colour cycle: the hue on screen is a CSS filter; bake it in
     let out = ec;
-    if (frozenFrame() && canvas.style.filter) {
+    if (fixed) {
+      filterCanvas(ec, hue);
+      if (E.transparent) outsideAfter(ec, L.view);      // under the design; otherwise paintFixed paints it
+      paintFixed(ec, L.view, map, hue, E.transparent);
+    } else if (hue) {
       out = document.createElement('canvas'); out.width = ec.width; out.height = ec.height;
       const oc = out.getContext('2d');
-      oc.filter = canvas.style.filter;
+      oc.filter = hue;
       oc.drawImage(ec, 0, 0);
     }
     // Capped at MAX_EXPORT_PX: the DPI written is the effective one, so the file still opens at the chosen physical size
@@ -778,7 +800,7 @@ function exportStrokeSVG() {
     svg.merge = !!E.svgMerge;
     // Paused with Colour cycle: the hue on screen, applied to each colour
     let map = makeColorMap(S.palette);
-    if (frozenFrame() && canvas.style.filter) map = cssFilterMap(map, canvas.style.filter);
+    if (frozenFrame() && ANIM.hueFilter) map = cssFilterMap(map, ANIM.hueFilter);
     renderTo(svg, L.W, L.H, L.view, { map, noBackground: !E.svgBg, plain: true });
     const text = svgPlainColours(svg.getSvg());
     // Named swatches for Illustrator (an SVG cannot carry names): one .zip with both files,

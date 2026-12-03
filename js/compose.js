@@ -257,6 +257,40 @@ function outsideAfter(cv, view) {
   c.restore();
 }
 
+// ── Chosen colours under Colour cycle ──
+// The cycle is a filter over the whole picture. An outside colour or an own
+// border colour must stay as chosen, so with either of them the design is
+// drawn without outside and border, filtered, and these are painted on top.
+// Needs ctx.filter; without it (Safari) the whole picture cycles as before.
+const CTX_FILTER = 'filter' in document.createElement('canvas').getContext('2d');
+function keepsColours() { return CTX_FILTER && !!boundaryPoly() && (outsideOn() || (!!S.boundary.color && S.boundary.border !== 'none')); }
+let FILTER_CV = null;
+// Applies a CSS filter to what is on cv, in place
+function filterCanvas(cv, filter) {
+  const t = FILTER_CV || (FILTER_CV = document.createElement('canvas'));
+  if (t.width !== cv.width || t.height !== cv.height) { t.width = cv.width; t.height = cv.height; }
+  const tc = t.getContext('2d'), c = cv.getContext('2d');
+  tc.clearRect(0, 0, t.width, t.height);
+  tc.drawImage(cv, 0, 0);
+  c.save();
+  c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'copy';
+  c.filter = filter; c.drawImage(t, 0, 0);
+  c.restore();
+}
+// The outside colour, then the border. A border in the scheme's colour still
+// cycles: it takes the filter itself. noOutside: already painted
+function paintFixed(cv, view, map, filter, noOutside) {
+  const raw = cv.getContext('2d'), c = paletteCtx(raw, map);
+  const pg = pageActive() && S.page.clip ? pageRect(true) : null;
+  raw.save();
+  raw.setTransform(view.scale, 0, 0, view.scale, view.tx, view.ty);
+  if (pg) { raw.beginPath(); raw.rect(pg.x, pg.y, pg.w, pg.h); raw.clip(); }
+  if (!noOutside) drawOutside(raw);
+  if (!S.boundary.color) raw.filter = filter;
+  drawBorder(c, { raw, map });
+  raw.restore();
+}
+
 // Splits a display list at its glow mark: { glows, rest }. The glow's
 // blobs (each starts with a fillStyle op) are dealt round-robin into GLOW_STEPS lists
 // that share the ops before the first blob. rest starts with the state the
@@ -794,6 +828,8 @@ function drawSunPanes(y, SP, need, step, a, lw) {
 // Draws the full composed design in world coordinates. o: { raw, map, plain }
 // from renderTo (see drawSymmetric).
 // o.outside: paint the colour outside the boundary (renderTo decides)
+// o.noFixed: leave out the outside colour and the border (paintFixed adds
+// them after Colour cycle's filter)
 function renderDesign(c, o = {}) {
   const F = ANIM.live ? ANIM.frame : null;
   const dl = F ? null : getDisplayList();
@@ -809,6 +845,6 @@ function renderDesign(c, o = {}) {
   applyXf(c);
   drawSymmetric(c, dl, F, { ...o, gaze });
   c.restore();
-  if (poly) svgGroup(c, 'Boundary border', () => drawBorder(c, o));
+  if (poly && !o.noFixed) svgGroup(c, 'Boundary border', () => drawBorder(c, o));
   c.restore();
 }

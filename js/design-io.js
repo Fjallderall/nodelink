@@ -175,7 +175,10 @@ function clampNum(v, lo, hi, dflt) {
   return Math.max(lo, Math.min(hi, v));
 }
 
-const H = { stack: [], idx: -1 };
+// swaps: per entry, true when the step into it was Swap layers. Undo / Redo
+// across that step swaps the layers' animation effects too; they are not part
+// of the design, so every other step leaves them alone.
+const H = { stack: [], idx: -1, swaps: [] };
 const LS_STATE = 'nodelink.state';
 const LS_FAVS = 'nodelink.favs';
 const LS_EXPORT = 'nodelink.export';
@@ -183,19 +186,24 @@ const LS_EXPORT = 'nodelink.export';
 // Call after any finished edit. Identical states are not pushed.
 function commit() {
   const snap = JSON.stringify(getDesign());
-  if (H.stack[H.idx] === snap) return;
+  if (H.stack[H.idx] === snap) return false;
   H.stack = H.stack.slice(0, H.idx + 1);
+  H.swaps = H.swaps.slice(0, H.idx + 1);
   H.stack.push(snap);
-  if (H.stack.length > 100) H.stack.shift();
+  H.swaps.push(false);
+  if (H.stack.length > 100) { H.stack.shift(); H.swaps.shift(); }
   H.idx = H.stack.length - 1;
   syncHistoryButtons();
   if (H.stack.length > 1) endEmptyStart();       // the first design change ends the first-visit screen
   try { localStorage.setItem(LS_STATE, snap); } catch (e) { /* storage unavailable */ }
+  return true;
 }
 
 function undo() {
   if (H.idx <= 0) return;
+  const swapped = H.swaps[H.idx];
   H.idx--;
+  if (swapped) swapLayerAnim();
   applyDesign(JSON.parse(H.stack[H.idx]));
   persistCurrent();
   syncHistoryButtons();
@@ -204,6 +212,7 @@ function undo() {
 function redo() {
   if (H.idx >= H.stack.length - 1) return;
   H.idx++;
+  if (H.swaps[H.idx]) swapLayerAnim();
   applyDesign(JSON.parse(H.stack[H.idx]));
   persistCurrent();
   syncHistoryButtons();

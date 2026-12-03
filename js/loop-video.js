@@ -227,10 +227,13 @@ function loopDraw(R) {
     const hue = ANIM.hueFilter;
     const target = hue ? R.work : R.out, c = target.getContext('2d');
     c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1;
-    renderTo(c, R.W, R.H, R.view, { map: R.map, noOutside: !!R.black });
-    if (R.black && outsideOn()) loopBlackOutside(target, R);
+    const fixed = !!hue && keepsColours();             // chosen colours stay out of the filter
+    renderTo(c, R.W, R.H, R.view, { map: R.map, noOutside: !!R.black, noFixed: fixed });
+    if (R.black && outsideOn() && !fixed) loopBlackOutside(target, R);
     else if (R.black) loopBlack(target, R.black);
     if (hue) { R.oc.filter = hue; R.oc.drawImage(R.work, 0, 0); R.oc.filter = 'none'; }
+    // Over black the outside simply covers: the design is clipped to the boundary
+    if (fixed) paintFixed(R.out, R.view, R.map, hue);
   } finally { ANIM.live = keepLive; ANIM.exporting = keepExp; }
 }
 const loopYield = () => new Promise(r => setTimeout(r, 0));
@@ -342,7 +345,6 @@ async function exportLoopVideo() {
     // Back to the screen: the video's last frame, paused, or playing on from it
     ANIM.playing = false; ANIM.last = 0;
     ANIM.frozen = !!ANIM.frame; ANIM.frozenKey = dlKey();
-    canvas.style.filter = ANIM.hueFilter;
     if (wasPlaying) setPlaying(true);
     else { syncAnimButton(); update(); }
   }

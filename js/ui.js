@@ -693,7 +693,7 @@ function updateExportReadout() {
 // ── SHELL: tabs, toolbar, export drawer, shortcuts ─────────────────────────
 // Layout state of the page itself (tab, drawer, folded menu), saved in LS_UI.
 const LS_UI = 'nodelink.ui';
-const APP_VERSION = 'Phase 58 (03-12-2026)';   // shown in About; update with every published phase
+const APP_VERSION = 'Phase 59 (03-12-2026)';   // shown in About; update with every published phase
 // About or the loop video's progress is open: no shortcuts
 function modalOpen() { return document.getElementById('about').open || document.getElementById('loop-dlg').open; }
 function setTab(name) {
@@ -918,7 +918,8 @@ function bindComposition() {
     if (!swapLayers()) return;
     swapLayerAnim();
     EDIT_L = EDIT_L === 1 ? 2 : 1;
-    syncControls(); syncComposition(); update(); commit();
+    syncControls(); syncComposition(); update();
+    if (commit()) H.swaps[H.idx] = true;
   });
 
   changeCtl('sym-type', t => {

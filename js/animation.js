@@ -241,7 +241,6 @@ function animTick(now) {
     }
   }
   const { warp, windOn, br } = animStep(now);
-  canvas.style.filter = ANIM.hueFilter;
   itemCacheFrame();
   const d0 = performance.now();
   draw();
