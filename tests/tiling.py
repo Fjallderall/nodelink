@@ -17,7 +17,7 @@ GEOM = """() => {
   S2.forEach((a, i) => { combos.push([[a, 1]]); S2.slice(i + 1).forEach((b, j) => {
     for (let w = 1; w < 20; w++) combos.push([[a, w / 20], [b, 1 - w / 20]]);
     S2.slice(i + j + 2).forEach(c => { for (let u = 1; u < 10; u++) for (let v = 1; u + v < 10; v++) combos.push([[a, u / 10], [b, v / 10], [c, 1 - (u + v) / 10]]); }); }); });
-  for (const dir of ['h', 'v']) for (const m of combos) {
+  for (const dir of ['h', 'v']) for (const m of combos) {  // the triangle grid only scales y down, which keeps both properties
     const c = new Float64Array(2 * N);
     m.forEach(([n, w]) => tilePoly(n)[dir].forEach((v, k) => { c[k] += w * v; }));
     for (let k = 0; k < N; k++) if (Math.abs(c[2*k+1]) > TILE_SLOPE * Math.min(c[2*k], 1 - c[2*k]) + 1e-9) { out.push(m); break; }
@@ -58,6 +58,16 @@ with sync_playwright() as p:
       S.boundary = JSON.parse(keep); return bad;
     }""")
     check('grid runs past every boundary', not cov, cov)
+    tri = pg.evaluate("""() => {
+      const keep = JSON.stringify(S.tiling), out = {};
+      for (const grid of ['square', 'tri']) for (const alt of [false, true]) {
+        S.tiling = sanTiling({ grid, alt });
+        const t = performance.now(), n = record(c => renderMode(c, 'tiling', 10, 1, 0.3)).length;
+        out[grid + alt] = [n, Math.round(performance.now() - t)];
+      }
+      S.tiling = JSON.parse(keep); return out;
+    }""")
+    check('triangle grid and alternate edges render', all(n > 100 and ms < 2000 for n, ms in tri.values()), tri)
     check('a node shape changes the picture', r['changed'])
     check('shape saved and loaded, unknown dropped', r['kept'] and r['clean'])
     check('record time ms by density, far nodes capped', max(r['times'].values()) < 1500 and r['far'] < 2e6, f"{r['times']} {r['far']}")
@@ -69,7 +79,14 @@ with sync_playwright() as p:
     check('cut render holds lines only', 0.01 < ink < 0.3, round(ink, 3))
     pg.click('#node-roster .glyph-btn') if pg.is_visible('#node-roster .glyph-btn') else None
     n = pg.evaluate("() => ({ sel: !!document.getElementById('nd-shape'), sum: document.querySelector('.node-sum').textContent })")
-    check('node list shows the shape', 'Square' in n['sum'], n)
+    check('node list shows the shape', 'Straight' in n['sum'], n)
+    pg.reload(); pg.wait_for_timeout(500)
+    pg.select_option('#mode', 'pcb'); pg.evaluate("S.boundary.shape = 'none'; tilingBnd = null"); pg.wait_for_timeout(200)
+    seq = []
+    for m in ['tiling', 'pcb', 'tiling']:
+        pg.select_option('#mode', m); pg.wait_for_timeout(200); seq.append(pg.evaluate('S.boundary.shape'))
+    pg.evaluate("S.boundary.size = 400"); pg.select_option('#mode', 'pcb'); seq.append(pg.evaluate('S.boundary.shape'))
+    check('circle set with Tiling, removed on leaving unless changed', seq == ['circle', 'none', 'circle', 'circle'], seq)
     if SHOT:
         pg.screenshot(path=SHOT + '/tiling_ui.png')
         for name, js in [('line', "S.tiling.style='line'"), ('bnd', "S.tiling.style='flat'; S.tiling.set='brass'; S.boundary.shape='circle'"),

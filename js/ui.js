@@ -620,6 +620,8 @@ function syncControls() {
   const ti = sanTiling(lget('tiling'));
   document.getElementById('tiling-blend').value = ti.blend;
   document.getElementById('tiling-style').value = ti.style;
+  document.getElementById('tiling-grid').value = ti.grid;
+  document.getElementById('tiling-alt').checked = ti.alt;
   document.getElementById('tiling-set').value = ti.set;
   const oo = sanOil(lget('oil'));
   document.getElementById('oil-merge').value = oo.merge;
@@ -954,6 +956,7 @@ function bindDesignControls() {
 
   document.getElementById('mode').addEventListener('change', e => {
     S.mode = e.target.value;
+    tilingBoundary(S.mode);
     cogsTurnOn(S.mode, 0);
     syncVals();
     update();
@@ -992,6 +995,21 @@ function bindDesignControls() {
     update();
     commit();
   });
+}
+
+// Tiling starts inside a circle: picking it with no boundary or page sets one,
+// and leaving it takes that one away again unless it has been changed since
+let tilingBnd = null;
+function tilingBoundary(mode) {
+  if (mode === 'tiling') {
+    if (S.boundary.shape !== 'none' || pageActive()) return;
+    S.boundary.shape = 'circle';
+    tilingBnd = JSON.stringify(S.boundary);
+    fitView();
+  } else {
+    if (tilingBnd === JSON.stringify(S.boundary)) { S.boundary.shape = 'none'; fitView(); }
+    tilingBnd = null;
+  }
 }
 
 // Composition: layer tabs and swap, symmetry, boundary, design transform, page format.
@@ -1174,6 +1192,17 @@ function bindModeOptions() {
   optCtl('water-drops', 'water', 'drops', 'num');
   optCtl('tiling-blend', 'tiling', 'blend', 'num');
   optCtl('tiling-style', 'tiling', 'style', 'sel');
+  optCtl('tiling-grid', 'tiling', 'grid', 'sel');
+  optCtl('tiling-alt', 'tiling', 'alt', 'check');
+  document.getElementById('tiling-mix').addEventListener('click', () => {
+    // Shuffled, so no shape repeats until all have been used
+    const bag = [...TILE_SHAPES];
+    for (let i = bag.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [bag[i], bag[k]] = [bag[k], bag[i]]; }
+    S.nodes.forEach((n, i) => { n.shape = bag[i % bag.length]; });
+    renderNodeRoster();
+    update();
+    commit();
+  });
   optCtl('tiling-set', 'tiling', 'set', 'sel');
   optCtl('oil-merge', 'oil', 'merge', 'num');
   optCtl('oil-rings', 'oil', 'rings', 'check');

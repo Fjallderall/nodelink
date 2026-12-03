@@ -250,6 +250,13 @@
     <div class="cg" id="tiling-cg">
       <label for="tiling-blend">Blend <span class="val"><span id="v-tiling-blend">40</span>%</span></label>
       <input type="range" id="tiling-blend" title="Tiling: low = clear areas of each node's shape with short transitions, high = shapes mix across the whole design" min="0" max="100" step="5" value="40">
+      <label for="tiling-grid">Grid</label>
+      <select id="tiling-grid" title="Tiling: the shape the tiles start from">
+        <option value="square">Squares</option>
+        <option value="tri">Triangles</option>
+      </select>
+      <label class="check" title="Tiling: every other edge bulges the opposite way, giving swollen and pinched tiles"><input type="checkbox" id="tiling-alt"> Alternate edges</label>
+      <button type="button" class="btn" id="tiling-mix" style="margin-bottom:10px" title="Give every node a random shape">Mix shapes</button>
       <label for="tiling-style">Style</label>
       <select id="tiling-style" title="Tiling: two flat colours with outlines, or outlines only">
         <option value="flat">Flat two-tone</option>
@@ -265,7 +272,7 @@
           <option value="clay">Clay</option>
         </select>
       </div>
-      <div class="note">Every node holds a shape (choose it on the Nodes tab); tiles between nodes mix their shapes. A bigger node reaches further. Density makes the tiles smaller, Jitter varies how deep the edges go. Cut files hold the lines only.</div>
+      <div class="note">Every node holds a shape (choose it on the Nodes tab); tiles between nodes mix their shapes. A bigger node reaches further. Density makes the tiles smaller, Jitter varies how deep the edges go. Cut files hold the lines only. Picking Tiling with no boundary sets a circle (change it on the Layout tab).</div>
     </div>
     <div class="cg" id="oil-cg">
       <label for="oil-merge">Merging <span class="val"><span id="v-oil-merge">50</span>%</span></label>

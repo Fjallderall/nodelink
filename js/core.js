@@ -157,7 +157,7 @@ const S = {
   glass: { style: 'mosaic', set: 'jewel', light: true },   // cathedral glass: style, glass colour set, light & shading
   oil: { merge: 50, rings: true },                  // oil in water: how readily drops fuse 0–100, the thin rings inside every drop
   cogs: { spare: 60, spokes: 'mixed', style: 'flat', set: 'brass', depth: true, tooth: 'standard', escape: true, beat: 'tick' },            // cogs: how many hang off the main train 0–100, spoke pattern
-  tiling: { blend: 40, style: 'flat', set: 'ink' },  // tiling: patches … soft 0–100, flat two-tone or line work, colour set
+  tiling: { blend: 40, grid: 'square', alt: false, style: 'flat', set: 'ink' },  // tiling: patches … soft 0–100, flat two-tone or line work, colour set
   water: { meet: 'wave', spacing: 24, drops: 40 },   // water circles: where ripples meet (wave / stop / cross), ring spacing (world units), raindrops 0–100
   stained: { ring: true, ragged: true },            // stained glass: outer lead ring; ragged edge (no round window, no ring)
   curved: true,                                     // spiderweb: curved silk on/off

@@ -937,7 +937,7 @@ function randomizeAll() {
   d.vine = { leaves: pickRandom([60, 100, 100, 150]), flowers: pickRandom([30, 60, 60, 90]), leaf: pickRandom(['almond', 'almond', 'round', 'ivy', 'mixed']),
     bloom: pickRandom(['mixed', 'blossom', 'daisy', 'rose']), tendrils: chance(0.8), veins: chance(0.85) };
   d.glass = { style: pickRandom(GLASS_STYLES), set: pickRandom(['jewel', 'jewel', 'pastel', 'amber', 'sea', 'clear']), light: chance(0.9) };
-  d.tiling = { blend: pickRandom([10, 25, 40, 40, 60]), style: pickRandom(['flat', 'flat', 'flat', 'line']), set: pickRandom(Object.keys(TILE_SETS)) };
+  d.tiling = { blend: pickRandom([10, 25, 40, 40, 60]), grid: pickRandom(['square', 'square', 'tri']), alt: chance(0.3), style: pickRandom(['flat', 'flat', 'flat', 'line']), set: pickRandom(Object.keys(TILE_SETS)) };
   d.oil = { merge: pickRandom([20, 40, 50, 60, 80]), rings: chance(0.8) };
   d.cogs = { spare: pickRandom([0, 30, 60, 60, 100]), spokes: pickRandom(['mixed', 'mixed', 'mixed', 'straight', 'curved', 'holes']), style: pickRandom(['flat', 'flat', 'flat', 'line']), set: pickRandom(Object.keys(COG_SETS)), depth: chance(0.75), escape: chance(0.75), beat: pickRandom(['tick', 'tick', 'smooth']), tooth: pickRandom(['standard', 'standard', 'square', 'pointed']) };
   d.water = { meet: pickRandom(['wave', 'wave', 'stop', 'cross']), spacing: pickRandom([16, 20, 24, 24, 30, 36]), drops: pickRandom([0, 20, 40, 40, 70]) };
@@ -955,6 +955,7 @@ function randomizeAll() {
   d.layer = chance(0.25)
     ? { mode: pickRandom(MODES.filter(m => m !== d.mode)), density: ri(2, 6), weight: +(0.4 + Math.random() * 0.6).toFixed(1), strength: ri(35, 75) }
     : { mode: 'none', density: 4, weight: 0.6, strength: 60 };
+  if (d.mode === 'tiling' && d.boundary.shape === 'none') d.boundary.shape = 'circle';
   applyDesign(d);
   randomizeAnim();
   // Nodes last: they fill the region the new boundary and symmetry leave
