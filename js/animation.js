@@ -934,7 +934,7 @@ function randomizeAll() {
     bloom: pickRandom(['mixed', 'blossom', 'daisy', 'rose']), tendrils: chance(0.8), veins: chance(0.85) };
   d.glass = { style: pickRandom(GLASS_STYLES), set: pickRandom(['jewel', 'jewel', 'pastel', 'amber', 'sea', 'clear']), light: chance(0.9) };
   d.oil = { merge: pickRandom([20, 40, 50, 60, 80]), rings: chance(0.8) };
-  d.cogs = { spare: pickRandom([0, 30, 60, 60, 100]), spokes: pickRandom(['mixed', 'mixed', 'mixed', 'straight', 'curved', 'holes']), style: pickRandom(['flat', 'flat', 'flat', 'line']), set: pickRandom(Object.keys(COG_SETS)), depth: chance(0.75) };
+  d.cogs = { spare: pickRandom([0, 30, 60, 60, 100]), spokes: pickRandom(['mixed', 'mixed', 'mixed', 'straight', 'curved', 'holes']), style: pickRandom(['flat', 'flat', 'flat', 'line']), set: pickRandom(Object.keys(COG_SETS)), depth: chance(0.75), tooth: pickRandom(['standard', 'standard', 'square', 'pointed']) };
   d.water = { meet: pickRandom(['wave', 'wave', 'stop', 'cross']), spacing: pickRandom([16, 20, 24, 24, 30, 36]), drops: pickRandom([0, 20, 40, 40, 70]) };
   // Colours: a third keep the mode's own, the rest a random scheme
   if (chance(0.35)) d.palette = { mode: 'original', ink: '#000000', paper: '#ffffff', glow: '#ffffff', preset: 'custom', l2: null };

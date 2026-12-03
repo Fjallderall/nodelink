@@ -18,7 +18,8 @@
 // Depth layer (cogsDeep): a faint, slower second plane behind (flat only).
 // Options (S.cogs): depth true/false (a saved design without it: off), spare 0–100 (cogs off the main train), spokes ('mixed',
 // 'straight', 'curved', 'holes'), style ('flat' solid cogs, 'line' outlines),
-// set (flat colours, COG_SETS). A saved design without a style stays 'line'.
+// set (flat colours, COG_SETS), tooth (COG_TEETH; the layout is the same for
+// every shape). A saved design without a style stays 'line'.
 // cogsPaper(): the main design is on a light background (palette.js, compose.js).
 // renderCogs.last: the cogs of the last recording, for tests/cogs.py.
 // Used by: RENDERERS.
@@ -36,6 +37,15 @@ const COG_BRANCH = 2;                  // most spares in a row off a train
 const COG_DEEP = { scale: 1.7, rate: 0.4, spare: 50, alpha: 0.17, alphaDark: 0.22 };
 const COG_COL = { node: '#e8c47a', train: '#ddd6c8', spare: '#b9a98c' };
 const COG_STYLES = ['flat', 'line'];
+// Tooth shapes. add: tooth height above the pitch circle, × m. point: the
+// tooth is a straight-sided spike, this half-width (× m) 0.8 m below the pitch
+// circle, running out to nothing at the tip (pointed); half: half its width
+// all the way up (square). Both were chosen so meshing cogs never overlap through a turn.
+const COG_TEETH = {
+  standard: { add: COG_ADD },
+  square: { add: 0.75, half: 0.6 },
+  pointed: { add: 1.05, point: 1 }
+};
 // Flat print: node cogs in `node`; the others take one of three colours that
 // differs from their driver's
 const COG_SETS = {
@@ -54,7 +64,8 @@ function sanCogs(v) {
     spare, spokes: COG_SPOKES.includes(v.spokes) ? v.spokes : 'mixed',
     style: COG_STYLES.includes(v.style) ? v.style : 'line',
     set: Object.prototype.hasOwnProperty.call(COG_SETS, v.set) ? v.set : 'poster',
-    depth: v.depth === true
+    depth: v.depth === true,
+    tooth: Object.prototype.hasOwnProperty.call(COG_TEETH, v.tooth) ? v.tooth : 'standard'
   };
 }
 
@@ -222,15 +233,23 @@ function cogLayout(nodes, density, sigma, seed, o) {
 
 // The toothed outline of cog g (teeth m), as points round the whole cog.
 // play: how much thinner than half a pitch each tooth is; steps: points a flank
-function cogOutline(g, m, play = COG_PLAY * m, steps = 4) {
+function cogOutline(g, m, play = COG_PLAY * m, steps = 4, tooth = g.tooth) {
   const rp = g.r, rb = rp * Math.cos(COG_PA);
-  const ra = rp + COG_ADD * m, rf = rp - COG_DED * m;
+  const T = COG_TEETH[tooth] || COG_TEETH.standard;
+  const ra = rp + T.add * m, rf = rp - COG_DED * m;
   const inv = a => Math.tan(a) - a;
   const half = (Math.PI * m / 2 - play) / (2 * rp);       // half the tooth's angle at the pitch circle
-  const psi = r => half + inv(COG_PA) - inv(Math.acos(Math.min(1, rb / r)));
+  const involute = r => half + inv(COG_PA) - inv(Math.acos(Math.min(1, rb / r)));
+  // half the tooth's angle at radius r
+  const psi = r => {
+    if (T.half) return Math.asin(Math.min(1, T.half * m / r));
+    const a = involute(r);
+    // pointed: straight sides to a point, never wider than the involute
+    return T.point ? Math.min(a, Math.asin(Math.max(0, T.point * m * (ra - r) / (ra - rp + 0.8 * m)) / r)) : a;
+  };
   const r0 = Math.max(rb, rf);
   const flank = [];
-  for (let i = 0; i <= steps; i++) { const r = r0 + (ra - r0) * i / steps; flank.push([r, Math.max(0.004, psi(r))]); }
+  for (let i = 0; i <= steps; i++) { const r = r0 + (ra - r0) * i / steps; flank.push([r, Math.max(T.point ? 0.0005 : 0.004, psi(r))]); }
   if (rf < r0) flank.unshift([rf, flank[0][1]]);
   const pts = [], pitch = 2 * Math.PI / g.n;
   const at = (r, a) => pts.push([g.x + r * Math.cos(a), g.y + r * Math.sin(a)]);
@@ -339,6 +358,7 @@ function cogsDeep(c, nodes, density, sigma, seed, o, set, front) {
   gears.forEach((g, i) => {
     const r = g.r + m;
     if (g.x - r < x0 || g.x + r > x1 || g.y - r < y0 || g.y + r > y1) return;
+    g.tooth = o.tooth;
     shown.push(g);
     b.turn(g.x, g.y, g.dir * COG_RATE * COG_DEEP.rate * 2 * Math.PI / g.n, 1000 + i, g.n);
     drawCog(b, g, m, 1, o.spokes !== 'mixed' ? o.spokes : 'straight', sr(s + i), true);
@@ -362,6 +382,7 @@ function renderCogs(c, nodes, density, sigma, weight, seed) {
     cogsDeep(c, nodes, density, sigma, seed, o, set, front);
   }
   gears.forEach((g, i) => {
+    g.tooth = o.tooth;
     const h = sr(sd + i * 5), h2 = sr(sd + i * 5 + 1);
     const style = o.spokes !== 'mixed' ? o.spokes : h2 < 0.5 ? 'straight' : h2 < 0.78 ? 'curved' : 'holes';
     if (set) {

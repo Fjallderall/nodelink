@@ -88,6 +88,33 @@ with sync_playwright() as p:
     bad += not ok
     print(('ok ' if ok else 'FAIL'), 'depth layer: %d cogs shown, overlap %.4f m², cut ink %.2f, same cut without it %s, whole teeth per loop %s'
           % (r['shown'], worst, r['on']['ink'], r['on']['cut'] == r['off']['cut'], r['on']['move']))
+    # Phase 69: every tooth shape meshes without overlap, same layout
+    for tooth in ('standard', 'square', 'pointed'):
+        r = pg.evaluate("""tooth => {
+          S.cogs = sanCogs({ spare: 60, style: 'flat', set: 'poster', tooth }); S.density = 6; S.seed = 33; update();
+          const L = cogLayout(S.nodes, 6, 60, 33, S.cogs);
+          const pairs = [[10, 10], [10, 40], [13, 13], [16, 34], [60, 120]];
+          const sized = pairs.map(([a, b]) => {
+            const m = 10, g = { x: 0, y: 0, n: a, r: m * a / 2, a: 0, dir: 1 }, h = { x: m * (a + b) / 2, y: 0, n: b, r: m * b / 2, dir: -1 };
+            h.a = Math.PI - 2 * Math.PI / b * 0.5;
+            return [g, h].map(c => ({ ...c, pts: cogOutline(c, m, undefined, 6, tooth) }));
+          });
+          return { sized, old: sanCogs({}).tooth, n: L.gears.length };
+        }""", tooth)
+        worst, grip = 0.0, 0.0
+        for A, B in r['sized']:
+            far = 0.0
+            for st in range(24):
+                pa, pb = turned(A, st / 24), turned(B, st / 24)
+                worst = max(worst, pa.intersection(pb).area / 100)
+                far = max(far, pa.distance(pb) / 10)
+            grip = max(grip, far)
+        ok = worst < 0.01 and grip < 0.35 and r['old'] == 'standard'
+        bad += not ok
+        print(('ok ' if ok else 'FAIL'), '%s teeth: overlap %.4f m², widest gap %.2f m' % (tooth, worst, grip))
+        if shots:
+            pg.wait_for_timeout(300)
+            pg.screenshot(path=str(shots / ('teeth-%s.png' % tooth)))
     b.close()
 print('page errors:', errors)
 sys.exit(1 if bad or errors else 0)
