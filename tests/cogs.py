@@ -63,6 +63,31 @@ with sync_playwright() as p:
             pg.evaluate("() => { S.boundary.shape = 'none'; update(); }")
             pg.wait_for_timeout(300)
             pg.screenshot(path=str(shots / ('cogs-%d.png' % case[2])))
+    # Phase 68: the depth layer and the stencil render of cogs on paper
+    r = pg.evaluate("""() => {
+      S.mode = 'cogs'; S.density = 5; S.sigma = 40; S.seed = 22; S.layer.mode = 'none'; S.sym = { n: 1, mirror: false }; S.boundary.shape = 'none';
+      S.nodes = [[-170, -130], [180, -170], [0, 160]].map(p => ({ x: p[0], y: p[1], size: 1, w: 1 }));
+      const run = depth => {
+        S.cogs = sanCogs({ spare: 60, style: 'flat', set: 'poster', depth }); update();
+        const P = cutPrep(600); let ink = 0, h = 0;
+        for (let i = 0; i < P.rgba.length; i += 4) { if (P.rgba[i] < 128) ink++; h = (h * 31 + P.rgba[i]) | 0; }
+        const ops = record(x => renderMode(x, 'cogs', 5, 1, 0.22));
+        const move = [5, 12].every(dur => [ops, ops.back].every(L => !L || L.turns.every(t => {
+          const teeth = ringSpeed(t, { dur }) * dur * t.teeth / (2 * Math.PI);
+          return Math.abs(teeth - Math.round(teeth)) < 1e-9 && Math.round(teeth) !== 0; })));
+        return { cut: [P.L.W, P.L.H, h], ink: ink / (P.rgba.length / 4), move, back: !!ops.back };
+      };
+      const on = run(true), B = renderCogs.last.back;
+      const gears = B.gears.map(g => ({ ...g, pts: cogOutline(g, B.m) }));
+      return { on, off: run(false), gears, m: B.m, shown: B.shown.length, old: sanCogs({ spare: 60 }).depth };
+    }""")
+    G, m = r['gears'], r['m']
+    worst = max(turned(g, st / 12).intersection(turned(G[g['from']], st / 12)).area / (m * m) for g in G if g['from'] >= 0 for st in range(12))
+    ok = (r['on']['back'] and not r['off']['back'] and r['shown'] > 0 and worst < 0.01 and r['on']['cut'] == r['off']['cut']
+          and 0.05 < r['on']['ink'] < 0.7 and r['on']['move'] and r['off']['move'] and r['old'] is False)
+    bad += not ok
+    print(('ok ' if ok else 'FAIL'), 'depth layer: %d cogs shown, overlap %.4f m², cut ink %.2f, same cut without it %s, whole teeth per loop %s'
+          % (r['shown'], worst, r['on']['ink'], r['on']['cut'] == r['off']['cut'], r['on']['move']))
     b.close()
 print('page errors:', errors)
 sys.exit(1 if bad or errors else 0)

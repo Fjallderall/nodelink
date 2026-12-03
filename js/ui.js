@@ -599,6 +599,7 @@ function syncControls() {
   document.getElementById('cogs-spokes').value = co.spokes;
   document.getElementById('cogs-style').value = co.style;
   document.getElementById('cogs-set').value = co.set;
+  document.getElementById('cogs-depth').checked = co.depth;
   document.getElementById('chaos-style').value = ch.style;
   document.getElementById('chaos-frames').checked = ch.frames;
   document.getElementById('chaos-links').checked = ch.links;
@@ -752,7 +753,7 @@ function updateExportReadout() {
 // ── SHELL: tabs, toolbar, export drawer, shortcuts ─────────────────────────
 // Layout state of the page itself (tab, drawer, folded menu), saved in LS_UI.
 const LS_UI = 'nodelink.ui';
-const APP_VERSION = 'Phase 67 (03-12-2026)';   // shown in About; update with every published phase
+const APP_VERSION = 'Phase 68 (03-12-2026)';   // shown in About; update with every published phase
 // About or the loop video's progress is open: no shortcuts
 function modalOpen() { return document.getElementById('about').open || document.getElementById('loop-dlg').open; }
 function setTab(name) {
@@ -1144,6 +1145,7 @@ function bindModeOptions() {
   optCtl('cogs-spokes', 'cogs', 'spokes', 'sel');
   optCtl('cogs-style', 'cogs', 'style', 'sel');
   optCtl('cogs-set', 'cogs', 'set', 'sel');
+  optCtl('cogs-depth', 'cogs', 'depth', 'check');
 
   document.getElementById('node-marks').addEventListener('change', e => {
     lset('nodeMarks', e.target.checked);

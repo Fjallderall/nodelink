@@ -554,3 +554,5 @@ body.menu-min aside { display: none; }
   #help-bar { right: 52px; bottom: 6px; }
 }
 #cogs-spare { margin-bottom: 10px; }
+
+#cogs-set-row .chk { margin: 8px 0 10px; }

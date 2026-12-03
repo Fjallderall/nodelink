@@ -15,7 +15,8 @@
 //      is -driver × driver teeth / own teeth (Rec.turn, Turning cogs).
 // Density = how fine the teeth are, Jitter = how much the trains wander and the
 // sizes vary, Stroke weight = line width, node Size = that node's cog.
-// Options (S.cogs): spare 0–100 (cogs off the main train), spokes ('mixed',
+// Depth layer (cogsDeep): a faint, slower second plane behind (flat only).
+// Options (S.cogs): depth true/false (a saved design without it: off), spare 0–100 (cogs off the main train), spokes ('mixed',
 // 'straight', 'curved', 'holes'), style ('flat' solid cogs, 'line' outlines),
 // set (flat colours, COG_SETS). A saved design without a style stays 'line'.
 // cogsPaper(): the main design is on a light background (palette.js, compose.js).
@@ -30,6 +31,9 @@ const COG_CLEAR = 0.45;                // gap between tips of cogs that don't me
 const COG_AXLE = 0.85;                 // axle hole radius, × m: the same on every cog
 const COG_RATE = 2;                    // teeth passing a mesh per second while turning
 const COG_MAX = 420;
+const COG_BRANCH = 2;                  // most spares in a row off a train
+// Depth layer: a second plane of larger teeth, turning slower, faint
+const COG_DEEP = { scale: 1.7, rate: 0.4, spare: 50, alpha: 0.17, alphaDark: 0.22 };
 const COG_COL = { node: '#e8c47a', train: '#ddd6c8', spare: '#b9a98c' };
 const COG_STYLES = ['flat', 'line'];
 // Flat print: node cogs in `node`; the others take one of three colours that
@@ -49,7 +53,8 @@ function sanCogs(v) {
   return {
     spare, spokes: COG_SPOKES.includes(v.spokes) ? v.spokes : 'mixed',
     style: COG_STYLES.includes(v.style) ? v.style : 'line',
-    set: Object.prototype.hasOwnProperty.call(COG_SETS, v.set) ? v.set : 'poster'
+    set: Object.prototype.hasOwnProperty.call(COG_SETS, v.set) ? v.set : 'poster',
+    depth: v.depth === true
   };
 }
 
@@ -58,7 +63,7 @@ function sanCogs(v) {
 function cogLayout(nodes, density, sigma, seed, o) {
   let s = Math.floor(seed * 1e6) * 23 + 11;
   const R = () => sr(s++);
-  const m = Math.max(3, 9.2 - 0.62 * density);
+  const m = Math.max(3, 9.2 - 0.62 * density) * (o.scale || 1);
   const jit = sigma / 100;
   const gears = [];
   const mk = (x, y, n, extra) => ({ x, y, n, r: m * n / 2, a: 0, dir: 1, from: -1, node: -1, kind: 'train', ...extra });
@@ -71,7 +76,7 @@ function cogLayout(nodes, density, sigma, seed, o) {
     nodes.forEach(a => { let d = Infinity; nodes.forEach(b => { if (a !== b) d = Math.min(d, Math.hypot(a.x - b.x, a.y - b.y)); }); nn += d; });
     nn /= nodes.length;
   } else nn = 220;
-  const base = Math.min(95, Math.max(26, nn * 0.27));
+  const base = Math.min(115, Math.max(30, nn * 0.32));
   const want = nodes.map(p => Math.max(COG_MIN, Math.min(120, Math.round(2 * base * (p.size || 1) / m))));
   for (let pass = 0; pass < 200; pass++) {
     let moved = false;
@@ -105,7 +110,7 @@ function cogLayout(nodes, density, sigma, seed, o) {
   usable[0].a = R() * 2 * Math.PI;
   const driven = [usable[0]];
   const waiting = usable.slice(1);
-  const idlerMax = Math.max(COG_MIN + 4, Math.min(40, Math.round(base * 1.5 / m)));
+  const idlerMax = Math.max(COG_MIN + 4, Math.min(34, Math.round(base * 1.15 / m)));
 
   // One cog that meshes both p and the waiting node cog t
   const bridge = (p, t) => {
@@ -171,22 +176,45 @@ function cogLayout(nodes, density, sigma, seed, o) {
     waiting.splice(waiting.indexOf(done), 1);
   }
 
-  // Spare cogs hang off the train, large ones first, near the nodes
+  // Spare cogs fill in round the trains: a few large ones first, then middle
+  // sizes, then small ones. Each is the best of several free spots: the one
+  // nestled among the most cogs, so gaps fill up and branches don't straggle
+  // (a spare hangs at most COG_BRANCH spares away from a train)
   const RG = fillRegion();
-  const reach = base * 2.4;
+  const reach = base * 2;
   const spare = Math.round(o.spare / 100 * (14 + density * 7) * (RG ? RG.scale(nn + reach) : 1));
   const linked = gears.filter(g => g === usable[0] || g.from >= 0);
   const inside = (x, y, r) => RG
     ? [0, 1, 2, 3, 4, 5, 6, 7].every(k => RG.has({ x: x + Math.cos(k * Math.PI / 4) * r, y: y + Math.sin(k * Math.PI / 4) * r }))
     : usable.some(g => Math.hypot(x - g.x, y - g.y) <= g.r + reach);
-  for (let i = 0, made = 0; made < spare && i < spare * 40 && gears.length < COG_MAX; i++) {
-    const p = linked[Math.floor(R() * linked.length)];
-    const shrink = Math.min(1, i / (spare * 20));
-    const n = Math.round(COG_MIN + (idlerMax + 6 - COG_MIN) * Math.pow(R(), 1 + 2 * shrink) * (1 - 0.5 * shrink));
-    const r = m * n / 2, a = R() * 2 * Math.PI;
-    const x = p.x + Math.cos(a) * (p.r + r), y = p.y + Math.sin(a) * (p.r + r);
-    if (!inside(x, y, r) || !clear(x, y, r, p)) continue;
-    linked.push(add(mk(x, y, n, { kind: 'spare' }), p));
+  const nestle = g => {
+    let v = 0;
+    for (const h of gears) {
+      const gap = Math.hypot(g.x - h.x, g.y - h.y) - g.r - h.r;
+      if (gap < 12 * m) v += (1 - Math.max(0, gap) / (12 * m)) ** 2;
+    }
+    return v;
+  };
+  const big = idlerMax + 6;
+  const TIERS = [[0.15, 0.75, 1], [0.5, 0.4, 0.65], [1, 0, 0.25]];   // up to this share of the spares: sizes from, to (0 = fewest teeth, 1 = big)
+  for (let made = 0, miss = 0; made < spare && miss < 12 && gears.length < COG_MAX;) {
+    const t = TIERS.find(q => made < q[0] * spare);
+    // (after misses, smaller: only small spots are left)
+    const n = Math.max(COG_MIN, Math.round(COG_MIN + (big - COG_MIN) * (t[1] + (t[2] - t[1]) * R()) / (1 + miss / 3)));
+    const r = m * n / 2;
+    let best = null, bestV = -Infinity;
+    for (let i = 0, found = 0; i < 90 && found < 14; i++) {
+      const p = linked[Math.floor(R() * linked.length)];
+      if (p.sd >= COG_BRANCH) continue;
+      const a = R() * 2 * Math.PI;
+      const g = mk(p.x + Math.cos(a) * (p.r + r), p.y + Math.sin(a) * (p.r + r), n, { kind: 'spare', sd: (p.sd || 0) + 1 });
+      if (!inside(g.x, g.y, r) || !clear(g.x, g.y, r, p)) continue;
+      found++;
+      const v = nestle(g) - 0.6 * g.sd + jit * R();
+      if (v > bestV) { bestV = v; best = { g, p }; }
+    }
+    if (!best) { miss++; continue; }
+    linked.push(add(best.g, best.p));
     made++;
   }
   return { gears, m };
@@ -290,6 +318,36 @@ function cogBody(c, g, m, weight, style, h, poly, circle, ring) {
   }
 }
 
+// The depth layer: a layout of its own, its nodes set off from the real ones,
+// recorded as a list of its own (ops.back) that drawSymmetric draws behind
+// everything. Only cogs within the front cogs' extent are drawn, so framing and
+// cut sizes stay those of the front. Stills, PNG and strokes SVG; never the cut.
+function cogsDeep(c, nodes, density, sigma, seed, o, set, front) {
+  let s = Math.floor(seed * 1e6) * 41 + 5;
+  const R = () => sr(s++);
+  const at = nodes.map(p => { const a = R() * 2 * Math.PI, d = 60 + 70 * R(); return { x: p.x + Math.cos(a) * d, y: p.y + Math.sin(a) * d, size: p.size }; });
+  const { gears, m } = cogLayout(at, density, sigma, seed + 0.137, { spare: COG_DEEP.spare, scale: COG_DEEP.scale });
+  const edge = (f, q) => f(...front.map(g => q(g, g.r + front.m)));
+  const x0 = edge(Math.min, (g, r) => g.x - r), x1 = edge(Math.max, (g, r) => g.x + r);
+  const y0 = edge(Math.min, (g, r) => g.y - r), y1 = edge(Math.max, (g, r) => g.y + r);
+  const dark = o.set !== 'poster' || S.mode !== 'cogs';
+  const b = new Rec();
+  b.fillStyle = set.rest[0];
+  b.globalAlpha = dark ? COG_DEEP.alphaDark : COG_DEEP.alpha;
+  b.lineJoin = 'round';
+  const shown = [];
+  gears.forEach((g, i) => {
+    const r = g.r + m;
+    if (g.x - r < x0 || g.x + r > x1 || g.y - r < y0 || g.y + r > y1) return;
+    shown.push(g);
+    b.turn(g.x, g.y, g.dir * COG_RATE * COG_DEEP.rate * 2 * Math.PI / g.n, 1000 + i, g.n);
+    drawCog(b, g, m, 1, o.spokes !== 'mixed' ? o.spokes : 'straight', sr(s + i), true);
+    b.turn(null);
+  });
+  c.ops.back = b.ops;
+  renderCogs.last.back = { gears, m, shown };
+}
+
 function renderCogs(c, nodes, density, sigma, weight, seed) {
   renderCogs.last = null;
   if (!nodes.length) return;
@@ -299,6 +357,10 @@ function renderCogs(c, nodes, density, sigma, weight, seed) {
   const sd = Math.floor(seed * 1e6) * 31 + 7;
   c.lineJoin = 'round';
   const set = o.style === 'flat' ? COG_SETS[o.set] : null, tone = [];
+  if (set && o.depth && c.ops && gears.length) {
+    const front = gears.slice(); front.m = m;
+    cogsDeep(c, nodes, density, sigma, seed, o, set, front);
+  }
   gears.forEach((g, i) => {
     const h = sr(sd + i * 5), h2 = sr(sd + i * 5 + 1);
     const style = o.spokes !== 'mixed' ? o.spokes : h2 < 0.5 ? 'straight' : h2 < 0.78 ? 'curved' : 'holes';

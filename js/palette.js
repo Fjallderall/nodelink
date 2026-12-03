@@ -64,8 +64,9 @@ function makeColorMap(pal) {
   const lumOf = c => (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b) / 255;
   const bg = pal.mode === 'original' ? P(modeBg(S.mode)) : P(pal.paper);
   // (a light mode background is paper too)
-  const light = parseColor(modeBg(S.mode));
-  const isLightBg = c => lumOf(light) > 0.5 && c.r === light.r && c.g === light.g && c.b === light.b;
+  // (the stencil asks for the background as it is now: STENCIL_MAP is made
+  // once, at load, and outlives mode and colour set changes)
+  const isLightBg = c => { const l = parseColor(modeBg(S.mode)); return lumOf(l) > 0.5 && c.r === l.r && c.g === l.g && c.b === l.b; };
   const stencil = (ink) => (c) => lumOf(c) < 0.13 || isLightBg(c) ? bg : ink;
   const mix = (A, B, f) => ({ r: A.r + (B.r - A.r) * f, g: A.g + (B.g - A.g) * f, b: A.b + (B.b - A.b) * f });
   // Luminance range of a mode's colours: a0 and below is background, up to a1
@@ -115,14 +116,15 @@ function makeColorMap(pal) {
     const cache = new Map();
     return (v) => {
       if (!fn) return v;
-      if (cache.has(v)) return cache.get(v);
+      const key = pal.mode === 'stencil' && typeof v === 'string' ? v + modeBg(S.mode) : v;
+      if (cache.has(key)) return cache.get(key);
       let res = v;
       if (typeof v === 'string' && v.startsWith('hsla(') && pal.mode === 'stencil') res = 'rgba(0,0,0,0)';   // nebula glow
       else {
         const c = parseColor(v);
         if (c) { const t = fn(c); res = `rgba(${Math.round(t.r)},${Math.round(t.g)},${Math.round(t.b)},${c.a})`; }
       }
-      cache.set(v, res);
+      cache.set(key, res);
       return res;
     };
   };
