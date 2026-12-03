@@ -168,7 +168,14 @@ const HUE_RATE = 24;            // degrees/s of Colour cycle
 function shownNodes() { return ((ANIM.playing || ANIM.frozen) && ANIM.hpos && ANIM.hpos.length === S.nodes.length) ? ANIM.hpos : S.nodes; }
 
 // Whether a layer's nodes wander: its own Drift, Glitch or Flow
-function animDrifts(li) { const o = li ? animO2() : ANIM.opts; return !!(o.drift || o.glitch || o.flow); }
+// (never Cogs: moving a node would rearrange the whole train instead of bending it)
+function animDrifts(li) { const o = li ? animO2() : ANIM.opts; return !!(o.drift || o.glitch || o.flow) && (li ? S.layer.mode : S.mode) !== 'cogs'; }
+// Choosing Cogs ticks Turning rings / cogs, so Animate turns them straight away
+function cogsTurnOn(mode, li) {
+  if (mode !== 'cogs') return;
+  ANIM.opts.rings = true;
+  if (li && 'rings' in ANIM.opts2) ANIM.opts2.rings = true;
+}
 // Glitch / Flow on either layer: the live re-record and the keyframes are shared (the two exclude each other)
 function animGlitch() { return !!(ANIM.opts.glitch || animO2().glitch); }
 function animFlow() { return !!(ANIM.opts.flow || animO2().flow); }
@@ -523,7 +530,7 @@ function animWind(o, t, items) {
 function layerFrame(base, o, li, t, clk, w, brA) {
   const twOn = o.twinkle && modeOn(TWINKLE_MODES, li);
   return { ...base, o, lw: o.pulse ? 1 + PULSE_WIDTH * base.pulse : 1, np: o.draw ? base.np : null,
-    rt: o.rings && modeOn(['arcane'], li) ? t : 0, rl: ANIM.ringLoop,
+    rt: o.rings && modeOn(TURN_MODES, li) ? t : 0, rl: ANIM.ringLoop,
     ct: o.current && modeOn(CURRENT_MODES, li) ? t : null,
     tt: twOn ? clk.tw : null, st: twOn ? t : null,
     sk: o.strikes && modeOn(STRIKE_MODES, li) ? t : null,
@@ -711,14 +718,16 @@ const MODE_INFO = {
   vine: ['Climbing vines: stems wave between the nodes, shoots curl off them with leaves, buds, tendrils and flowers, and every node blooms.', ['wind', 'bloom', 'draw']],
   glass: ['Coloured cathedral glass in dark lead: a jewel mosaic, Tiffany flowers and leaves, or a rose window on every node.', ['sun', 'draw', 'drift']],
   water: ['Ripples on water: rings spread from every node and from raindrops between them, and bend, stop or cross where they meet.', ['ripples', 'draw', 'hue']],
-  oil: ['Drops of oil floating on water: every node is a big drop, smaller drops crowd in between and fuse into blobs where they meet.', ['fuse', 'draw', 'pulse', 'hue']]
+  oil: ['Drops of oil floating on water: every node is a big drop, smaller drops crowd in between and fuse into blobs where they meet.', ['fuse', 'draw', 'pulse', 'hue']],
+  cogs: ['Clockwork: a cog on every node, linked by trains of cogs whose teeth mesh, so they can all turn.', ['rings', 'draw', 'hue']]
 };
 // Sliders for one effect each: [key, element id, min, max]; shown only while
 // their effect is on (syncAnimRelevance)
 const ANIM_FX_SLIDERS = [['curSpd', 'curspd', 0.25, 3], ['curRate', 'currate', 0.25, 3], ['twRate', 'twrate', 0.25, 3],
   ['shoot', 'shoot', 0, 3], ['skRate', 'skrate', 0.25, 3], ['skSpd', 'skspd', 0.25, 3], ['lfSpd', 'lfspd', 0.25, 3], ['sunSpd', 'sunspd', 0.25, 3], ['rpSpd', 'rpspd', 0.25, 3], ['fuSpd', 'fuspd', 0.25, 3], ['brSpd', 'brspd', 0.25, 3], ['ptRate', 'ptrate', 0.25, 3], ['ssSpd', 'ssspd', 0.25, 3], ['spSpd', 'spspd', 0.25, 4]];
+const TURN_MODES = ['arcane', 'cogs'];   // Turning rings / cogs (Rec.turn)
 const ANIM_BOOLS = ['draw', 'drift', 'glitch', 'flow', 'dewroll', 'blink', 'wind', 'bloom', 'rings', 'current', 'twinkle', 'strikes', 'life', 'sun', 'ripples', 'fuse', 'breathe', 'petals', 'seasons', 'morph', 'spin', 'pulse', 'hue'];
-const ANIM_NAMES = { draw: 'Draw on', drift: 'Drift', glitch: 'Glitch', flow: 'Flow', dewroll: 'Rolling dew', blink: 'Blink', wind: 'Wind', bloom: 'Bloom', rings: 'Turning rings', current: 'Current', twinkle: 'Twinkle', strikes: 'Strikes', life: 'Life', sun: 'Sunlight', ripples: 'Ripples', fuse: 'Fuse', breathe: 'Breathing', petals: 'Falling petals', seasons: 'Seasons', morph: 'Morph seeds',
+const ANIM_NAMES = { draw: 'Draw on', drift: 'Drift', glitch: 'Glitch', flow: 'Flow', dewroll: 'Rolling dew', blink: 'Blink', wind: 'Wind', bloom: 'Bloom', rings: 'Turning rings / cogs', current: 'Current', twinkle: 'Twinkle', strikes: 'Strikes', life: 'Life', sun: 'Sunlight', ripples: 'Ripples', fuse: 'Fuse', breathe: 'Breathing', petals: 'Falling petals', seasons: 'Seasons', morph: 'Morph seeds',
   spin: 'Spin', pulse: 'Pulse', hue: 'Colour cycle', swap: 'Symbol swap (with Flow)' };
 const MODE_NAME = m => { const o = document.querySelector(`#mode option[value="${m}"]`); return o ? o.textContent : m; };
 // The Microscope's text depends on the specimen of the layer it is on
@@ -789,7 +798,8 @@ function syncAnimRelevance() {
     if (!hasL2) sec.open = true;
     $('an-sec' + li + '-t').textContent = `Layer ${li} · ${MODE_NAME(m)}`;
     const show = (id, on, row) => { const el = $(anId(id, li)); (row ? el : el.closest('label')).classList.toggle('hidden', !on); };
-    show('blink', eyesOf(li)); show('wind', WIND_MODES.includes(m)); show('rings', m === 'arcane');
+    ['drift', 'glitch', 'flow'].forEach(id => show(id, m !== 'cogs'));
+    show('blink', eyesOf(li)); show('wind', WIND_MODES.includes(m)); show('rings', TURN_MODES.includes(m));
     show('current', CURRENT_MODES.includes(m)); show('twinkle', TWINKLE_MODES.includes(m));
     show('strikes', STRIKE_MODES.includes(m)); show('life', LIFE_MODES.includes(m)); show('sun', SUN_MODES.includes(m));
     show('dewroll', dewOf(li)); show('bloom', m === 'vine'); show('seasons', m === 'vine');
@@ -859,7 +869,7 @@ const pickRandom = a => a[Math.floor(Math.random() * a.length)];
 function randomizeAnim() {
   const two = hasLayer2();
   const picks = pickEffects(two ? [suggestedFor(S.mode, 1), suggestedFor(S.layer.mode, 2)]
-    : [suggestedFor(S.mode, 1)]);
+    : [suggestedFor(S.mode, 1)], [S.mode === 'cogs', S.layer.mode === 'cogs']);
   // A whole-design effect (Morph, Spin, Colour cycle) counts for either layer
   const on = li => new Set(picks.filter(p => p.li === li || !ANIM_L_BOOLS.includes(p.k)).map(p => p.k));
   const on1 = on(0), on2 = two ? on(1) : on1;
@@ -883,16 +893,19 @@ function suggestedFor(m, li) {
 const ANIM_CLASH = { flow: ['glitch', 'drift'], glitch: ['flow'], drift: ['flow'] };
 // 2–3 effects as { k, li } pairs, from one list of suggestions per layer. Every
 // layer gets one first; the rest come from whatever is left.
-function pickEffects(lists) {
+// cogsAt: per layer, whether it is Cogs (those always turn)
+function pickEffects(lists, cogsAt) {
   const shuffle = a => {
     for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
     return a;
   };
   const pool = shuffle(lists.flatMap((l, li) => l.map(k => ({ k, li }))));
   const want = 2 + Math.floor(Math.random() * 2), out = [];
+  const cogs = pool.filter(p => cogsAt && cogsAt[p.li] && p.k === 'rings');
   const same = (a, b) => a.k === b.k && (a.li === b.li || !ANIM_L_BOOLS.includes(a.k));
   const fits = p => !out.some(q => same(p, q) || (ANIM_CLASH[q.k] || []).includes(p.k));
   const take = p => { if (p && fits(p)) out.push(p); };
+  cogs.forEach(take);
   if (lists.length > 1) lists.forEach((l, li) => take(pool.find(p => p.li === li && fits(p))));
   pool.forEach(p => { if (out.length < want) take(p); });
   return out;
@@ -921,6 +934,7 @@ function randomizeAll() {
     bloom: pickRandom(['mixed', 'blossom', 'daisy', 'rose']), tendrils: chance(0.8), veins: chance(0.85) };
   d.glass = { style: pickRandom(GLASS_STYLES), set: pickRandom(['jewel', 'jewel', 'pastel', 'amber', 'sea', 'clear']), light: chance(0.9) };
   d.oil = { merge: pickRandom([20, 40, 50, 60, 80]), rings: chance(0.8) };
+  d.cogs = { spare: pickRandom([0, 30, 60, 60, 100]), spokes: pickRandom(['mixed', 'mixed', 'mixed', 'straight', 'curved', 'holes']) };
   d.water = { meet: pickRandom(['wave', 'wave', 'stop', 'cross']), spacing: pickRandom([16, 20, 24, 24, 30, 36]), drops: pickRandom([0, 20, 40, 40, 70]) };
   // Colours: a third keep the mode's own, the rest a random scheme
   if (chance(0.35)) d.palette = { mode: 'original', ink: '#000000', paper: '#ffffff', glow: '#ffffff', preset: 'custom', l2: null };

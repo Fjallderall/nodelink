@@ -553,3 +553,4 @@ body.menu-min aside { display: none; }
   .zoom-ctrl .zbtn { width: 40px; height: 38px; min-height: 38px; }
   #help-bar { right: 52px; bottom: 6px; }
 }
+#cogs-spare { margin-bottom: 10px; }

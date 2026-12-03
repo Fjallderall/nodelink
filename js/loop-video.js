@@ -98,8 +98,8 @@ function loopNudge(amount, period) {
   return k >= 1 && Math.abs(f - 1) <= LOOP_NUDGE ? f : 1;
 }
 // Whether Turning rings plays on either layer
-function ringsPlay() {
-  return (ANIM.opts.rings && modeOn(['arcane'], 0)) || (animO2().rings && modeOn(['arcane'], 1));
+function ringsPlay(modes = TURN_MODES) {
+  return (ANIM.opts.rings && modeOn(modes, 0)) || (animO2().rings && modeOn(modes, 1));
 }
 // The first encoder this browser has for the size: H.264 High at the lowest
 // level that fits (Main as a second try), else VP9. null: no video here.
@@ -294,7 +294,7 @@ async function exportLoopVideo() {
   if (o.spin) o.spSpd *= loopNudge(set.secs * o.speed * o.spSpd * SPIN_RATE, 2 * Math.PI / Math.max(1, S.sym.n));
   if (o.hue) ANIM.hueK = loopNudge(set.secs * o.speed * HUE_RATE, 360);
   // Whole ring turns: dur is the animation time one loop covers
-  if (set.rings && ringsPlay()) ANIM.ringLoop = { dur: set.secs * o.speed, turns: new Map() };
+  if (ringsPlay()) ANIM.ringLoop = { dur: set.secs * o.speed, turns: new Map(), whole: set.rings };
   const keepRp = o.rpSpd;
   if (o.ripples) o.rpSpd *= loopNudge(set.secs * o.speed * o.rpSpd / RP_PERIOD, 1);
   const keepRp2 = ANIM.opts2.rpSpd;                  // Layer 2 with its own ripple speed is nudged on its own

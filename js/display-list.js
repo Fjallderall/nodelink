@@ -62,10 +62,11 @@ Rec.prototype.own = function (i) { (this.ops.own || (this.ops.own = [])).push(th
 // list of { i0, i1, x, y, w, id } (op indexes, in recording order, not
 // nested; id: the band's hash, the same across re-recordings);
 // the ops themselves are unchanged, so stills and exports are not affected.
-Rec.prototype.turn = function (x, y, w, id) {
+// teeth (Cogs): the group is a cog with that many teeth (ringSpeed).
+Rec.prototype.turn = function (x, y, w, id, teeth) {
   const L = this.ops.turns || (this.ops.turns = []);
   if (x === null) { if (L.length && L[L.length - 1].i1 < 0) L[L.length - 1].i1 = this.ops.length; }
-  else L.push({ i0: this.ops.length, i1: -1, x, y, w, id });
+  else L.push({ i0: this.ops.length, i1: -1, x, y, w, id, teeth });
 };
 
 // Life (Microscope): life(g) … life(null) marks a group of ops: an organism
@@ -128,7 +129,7 @@ function replay(ops, c, alphaMul = 1) {
 const RENDERERS = {
   pcb: renderPCB, foam: renderFoam, web: renderWeb, constellation: renderConstellation,
   chaosgate: renderChaosgate, arcane: renderArcane, stained: renderStained, spiderweb: renderSpiderweb, nebula: renderNebula,
-  lightning: renderLightning, microscope: renderMicroscope, vine: renderVine, glass: renderGlass, water: renderWater, oil: renderOil
+  lightning: renderLightning, microscope: renderMicroscope, vine: renderVine, glass: renderGlass, water: renderWater, oil: renderOil, cogs: renderCogs
 };
 const MODES = Object.keys(RENDERERS);
 
@@ -149,7 +150,7 @@ const DL = { key: null, main: null, layer: null };
 function dlKey() {
   const nodeKey = S.nodes.map(n => [n.x, n.y, n.size, n.w]);
   const bnd = { ...S.boundary }; delete bnd.outside; delete bnd.lw; delete bnd.color;
-  return JSON.stringify([S.mode, S.density, S.sigma, S.weight, S.seed, S.dew, S.curved, S.nodeMarks, S.curve, S.pcb, S.web, S.nebula, S.lightning, S.chaos, S.stained, S.arcane, S.micro, S.vine, S.glass, S.water, S.oil, S.layer, bnd, nodeKey]);
+  return JSON.stringify([S.mode, S.density, S.sigma, S.weight, S.seed, S.dew, S.curved, S.nodeMarks, S.curve, S.pcb, S.web, S.nebula, S.lightning, S.chaos, S.stained, S.arcane, S.micro, S.vine, S.glass, S.water, S.oil, S.cogs, S.layer, bnd, nodeKey]);
 }
 function getDisplayList() {
   const key = dlKey();
@@ -485,6 +486,13 @@ function growBy(c, g, X, back) {
 // half way round the loop.
 function ringSpeed(T, rl) {
   if (!rl) return T.w;
+  // Cogs: rounding each cog's turns would break the mesh. Instead every cog
+  // moves the same whole number of teeth per loop (w × teeth is alike for all)
+  if (T.teeth) {
+    const k = Math.max(1, Math.round(Math.abs(T.w) * T.teeth * rl.dur / (2 * Math.PI)));
+    return Math.sign(T.w) * k * 2 * Math.PI / (T.teeth * rl.dur);
+  }
+  if (!rl.whole) return T.w;
   let n = rl.turns.get(T.id);
   if (n === undefined) rl.turns.set(T.id, n = Math.max(1, Math.round(Math.abs(T.w) * rl.dur / (2 * Math.PI))));
   return Math.sign(T.w) * n * 2 * Math.PI / rl.dur;

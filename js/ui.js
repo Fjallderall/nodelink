@@ -469,6 +469,8 @@ function syncVals() {
   document.getElementById('glass-cg').classList.toggle('hidden', m !== 'glass');
   document.getElementById('water-cg').classList.toggle('hidden', m !== 'water');
   document.getElementById('oil-cg').classList.toggle('hidden', m !== 'oil');
+  document.getElementById('cogs-cg').classList.toggle('hidden', m !== 'cogs');
+  document.getElementById('v-cogs-spare').textContent = sanCogs(lget('cogs')).spare;
   document.getElementById('v-oil-merge').textContent = sanOil(lget('oil')).merge;
   document.getElementById('v-water-spacing').textContent = sanWater(lget('water')).spacing;
   document.getElementById('v-water-drops').textContent = sanWater(lget('water')).drops;
@@ -591,6 +593,9 @@ function syncControls() {
   const oo = sanOil(lget('oil'));
   document.getElementById('oil-merge').value = oo.merge;
   document.getElementById('oil-rings').checked = oo.rings;
+  const co = sanCogs(lget('cogs'));
+  document.getElementById('cogs-spare').value = co.spare;
+  document.getElementById('cogs-spokes').value = co.spokes;
   document.getElementById('chaos-style').value = ch.style;
   document.getElementById('chaos-frames').checked = ch.frames;
   document.getElementById('chaos-links').checked = ch.links;
@@ -698,7 +703,7 @@ function syncExportControls() {
 }
 
 // The whole-turns box only shows while Turning rings plays on a layer
-function syncLoopRings() { document.getElementById('ex-loop-rings-row').hidden = !ringsPlay(); }
+function syncLoopRings() { document.getElementById('ex-loop-rings-row').hidden = !ringsPlay(['arcane']); }
 
 function updateExportReadout() {
   const fmt = E.fmt;
@@ -742,7 +747,7 @@ function updateExportReadout() {
 // ── SHELL: tabs, toolbar, export drawer, shortcuts ─────────────────────────
 // Layout state of the page itself (tab, drawer, folded menu), saved in LS_UI.
 const LS_UI = 'nodelink.ui';
-const APP_VERSION = 'Phase 64 (03-12-2026)';   // shown in About; update with every published phase
+const APP_VERSION = 'Phase 65 (03-12-2026)';   // shown in About; update with every published phase
 // About or the loop video's progress is open: no shortcuts
 function modalOpen() { return document.getElementById('about').open || document.getElementById('loop-dlg').open; }
 function setTab(name) {
@@ -910,6 +915,7 @@ function bindDesignControls() {
 
   document.getElementById('mode').addEventListener('change', e => {
     S.mode = e.target.value;
+    cogsTurnOn(S.mode, 0);
     syncVals();
     update();
     commit();
@@ -982,7 +988,7 @@ function bindComposition() {
   liveSlider('sym-n', v => { S.sym.n = Math.round(v); });
   changeCtl('sym-kaleido', t => { S.sym.mirror = t.checked; });
 
-  changeCtl('layer-mode', t => { S.layer.mode = t.value; syncControls(); });
+  changeCtl('layer-mode', t => { S.layer.mode = t.value; cogsTurnOn(S.layer.mode, 1); syncControls(); });
   liveSlider('layer-strength', v => { S.layer.strength = v; });
 
   changeCtl('bnd-shape', t => { S.boundary.shape = t.value; fitView(); });
@@ -1129,6 +1135,8 @@ function bindModeOptions() {
   optCtl('water-drops', 'water', 'drops', 'num');
   optCtl('oil-merge', 'oil', 'merge', 'num');
   optCtl('oil-rings', 'oil', 'rings', 'check');
+  optCtl('cogs-spare', 'cogs', 'spare', 'num');
+  optCtl('cogs-spokes', 'cogs', 'spokes', 'sel');
 
   document.getElementById('node-marks').addEventListener('change', e => {
     lset('nodeMarks', e.target.checked);

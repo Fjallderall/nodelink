@@ -18,7 +18,7 @@
                       boundary), constellation, glyphs (shared helpers),
                       arcane, chaosgate (+ pillar symbols), stained, glass,
                       lightning, nebula, microscope, spiderweb, vine,
-                      water, oil
+                      water, oil, cogs
    display-list.js    DISPLAY LIST, RENDERERS, MODES, Draw-on timing
    compose.js         PAGE FORMAT · COMPOSITION · DRAW (Drift warp, Item
                       cache, Symmetric replay, The whole design)
@@ -154,6 +154,7 @@ const S = {
   vine: { leaves: 100, flowers: 60, leaf: 'almond', bloom: 'mixed', tendrils: true, veins: true, season: 'summer' },   // vines: leaf amount %, tip flower chance %, leaf shape, flower style, tendrils, veins
   glass: { style: 'mosaic', set: 'jewel', light: true },   // cathedral glass: style, glass colour set, light & shading
   oil: { merge: 50, rings: true },                  // oil in water: how readily drops fuse 0–100, the thin rings inside every drop
+  cogs: { spare: 60, spokes: 'mixed' },            // cogs: how many hang off the main train 0–100, spoke pattern
   water: { meet: 'wave', spacing: 24, drops: 40 },   // water circles: where ripples meet (wave / stop / cross), ring spacing (world units), raindrops 0–100
   stained: { ring: true, ragged: true },            // stained glass: outer lead ring; ragged edge (no round window, no ring)
   curved: true,                                     // spiderweb: curved silk on/off
@@ -208,7 +209,7 @@ let EDIT_L = 1;
 // Modes that put a separate mark on each node (Lightning strike points, PCB anchor pads, Web soma dots,
 // Constellation node stars, Nebula node flares). In the others the nodes are the structure (cells, drops, glyph rings).
 const NODE_MARK_MODES = ['lightning', 'pcb', 'web', 'constellation', 'nebula'];
-const LAYER_OPT_KEYS = ['sigma', 'dew', 'curve', 'curved', 'nodeMarks', 'pcb', 'web', 'nebula', 'lightning', 'chaos', 'stained', 'arcane', 'micro', 'vine', 'glass', 'water', 'oil'];
+const LAYER_OPT_KEYS = ['sigma', 'dew', 'curve', 'curved', 'nodeMarks', 'pcb', 'web', 'nebula', 'lightning', 'chaos', 'stained', 'arcane', 'micro', 'vine', 'glass', 'water', 'oil', 'cogs'];
 function layerSeed() {
   return S.layer.seed !== undefined ? S.layer.seed : (S.seed * 7919 + 13) % 1000000;
 }
