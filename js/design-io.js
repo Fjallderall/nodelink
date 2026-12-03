@@ -34,6 +34,7 @@ function getDesign() {
     water: { ...S.water },
     oil: { ...S.oil },
     cogs: { ...S.cogs },
+    tiling: { ...S.tiling },
     curved: S.curved,
     nodeMarks: S.nodeMarks,
     curve: S.curve,
@@ -45,7 +46,7 @@ function getDesign() {
     xf: { ...S.xf },
     nodes: S.nodes.map(n => ({
       x: Math.round(n.x * 100) / 100, y: Math.round(n.y * 100) / 100, glyph: n.glyph,
-      size: n.size, w: n.w
+      size: n.size, w: n.w, ...(n.shape ? { shape: n.shape } : null)
     }))
   };
 }
@@ -103,6 +104,7 @@ function applyDesign(d) {
   S.water = sanWater(d.water);
   S.oil = sanOil(d.oil);
   S.cogs = sanCogs(d.cogs);
+  S.tiling = sanTiling(d.tiling);
   // Files from before the pillar glyphs have no chaos block: classic, no frames
   S.chaos = d.chaos ? { style: ['mixed', 'pillar', 'classic'].includes(d.chaos.style) ? d.chaos.style : 'mixed', frames: !!d.chaos.frames, links: d.chaos.links !== false }
     : { style: 'classic', frames: false, links: true };
@@ -144,6 +146,7 @@ function applyDesign(d) {
   if (lay.water) S.layer.water = sanWater(lay.water);
   if (lay.oil) S.layer.oil = sanOil(lay.oil);
   if (lay.cogs) S.layer.cogs = sanCogs(lay.cogs);
+  if (lay.tiling) S.layer.tiling = sanTiling(lay.tiling);
   if (lay.chaos) S.layer.chaos = { style: ['mixed', 'pillar', 'classic'].includes(lay.chaos.style) ? lay.chaos.style : 'mixed', frames: !!lay.chaos.frames, links: lay.chaos.links !== false };
   if (lay.stained) S.layer.stained = { ring: lay.stained.ring !== false, ragged: !!lay.stained.ragged };
   S.boundary = {
@@ -163,7 +166,8 @@ function applyDesign(d) {
     y: clampNum(n.y, -NODE_MAX, NODE_MAX, 0),
     glyph: (i + 1).toString(),
     size: clampNum(n.size, 0.5, 3, 1),
-    w: clampNum(n.w, 0.5, 3, 1)
+    w: clampNum(n.w, 0.5, 3, 1),
+    ...(TILE_SHAPES.includes(n.shape) ? { shape: n.shape } : null)
   }));
   syncControls();
   renderNodeRoster();

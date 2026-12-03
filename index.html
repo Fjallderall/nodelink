@@ -47,6 +47,7 @@
         <option value="water">Water Circles (Ripples)</option>
         <option value="oil">Oil in Water (Droplets)</option>
         <option value="cogs">Cogs (Clockwork)</option>
+        <option value="tiling">Tiling (Changing Shapes)</option>
       </select>
       <select id="mode" title="What kind of pattern grows between the nodes. Each mode has its own options below">
         <option value="pcb" selected>Circuit Board (PCB)</option>
@@ -65,6 +66,7 @@
         <option value="water">Water Circles (Ripples)</option>
         <option value="oil">Oil in Water (Droplets)</option>
         <option value="cogs">Cogs (Clockwork)</option>
+        <option value="tiling">Tiling (Changing Shapes)</option>
       </select>
     </div>
     <p class="mode-info" id="mode-info"></p>
@@ -244,6 +246,26 @@
         <option value="holes">Round holes</option>
       </select>
       <div class="note">Every node is a big cog (set its Size on the Nodes tab); Density makes the teeth finer, Jitter adds spokes and lets the trains wander. Stroke weight only changes Line work. Press Animate and the train turns (Turning rings / cogs).</div>
+    </div>
+    <div class="cg" id="tiling-cg">
+      <label for="tiling-blend">Blend <span class="val"><span id="v-tiling-blend">40</span>%</span></label>
+      <input type="range" id="tiling-blend" title="Tiling: low = clear areas of each node's shape with short transitions, high = shapes mix across the whole design" min="0" max="100" step="5" value="40">
+      <label for="tiling-style">Style</label>
+      <select id="tiling-style" title="Tiling: two flat colours with outlines, or outlines only">
+        <option value="flat">Flat two-tone</option>
+        <option value="line">Line work</option>
+      </select>
+      <div id="tiling-set-row">
+        <label for="tiling-set">Tile colours</label>
+        <select id="tiling-set" title="Tiling, flat two-tone: the colour set. The Colours section can still tint them">
+          <option value="ink">Ink and cream</option>
+          <option value="brass">Brass</option>
+          <option value="slate">Slate</option>
+          <option value="moss">Moss</option>
+          <option value="clay">Clay</option>
+        </select>
+      </div>
+      <div class="note">Every node holds a shape (choose it on the Nodes tab); tiles between nodes mix their shapes. A bigger node reaches further. Density makes the tiles smaller, Jitter varies how deep the edges go. Cut files hold the lines only.</div>
     </div>
     <div class="cg" id="oil-cg">
       <label for="oil-merge">Merging <span class="val"><span id="v-oil-merge">50</span>%</span></label>
@@ -655,7 +677,7 @@
       <span id="about-title">About NodeLink</span>
       <button class="close" type="button" id="about-close" title="Close (Esc)" aria-label="Close">×</button>
     </div>
-    <p>NodeLink grows patterns between nodes you place: circuit boards, webs, lightning, nebulae, constellations, foam, microscope slides, arcane circles, schematics, stained glass, cathedral glass, vines, water circles, oil in water and meshing cogs. Export a transparent PNG for Procreate or print, an editable SVG, or a cut file meant for vinyl cutters and lasers (not yet tested on a machine).</p>
+    <p>NodeLink grows patterns between nodes you place: circuit boards, webs, lightning, nebulae, constellations, foam, microscope slides, arcane circles, schematics, stained glass, cathedral glass, vines, water circles, oil in water, meshing cogs and tilings that change shape. Export a transparent PNG for Procreate or print, an editable SVG, or a cut file meant for vinyl cutters and lasers (not yet tested on a machine).</p>
     <h2>How it was made</h2>
     <p>NodeLink was vibecoded by Fjallderall with two AI models, Gemini (Google) and Claude (Anthropic). Fjallderall didn't write the code by hand, but directed the AI: came up with the idea, decided what every mode should look like and how it should behave, and kept testing on a PC and a phone, sending the AI back to fix what didn't look or behave right. Gemini and Claude wrote the code from those directions, over many rounds of build, test and adjust.</p>
     <p>It started as an arcane tattoo generator for temporary tattoos and grew, round by round, into the pattern tool it is now.</p>
@@ -815,6 +837,7 @@
 <script src="js/modes/glass.js"></script>
 <script src="js/modes/water.js"></script>
 <script src="js/modes/oil.js"></script>
+<script src="js/modes/tiling.js"></script>
 <script src="js/modes/cogs.js"></script>
   <script src="js/modes/cog-escapement.js"></script>
 <script src="js/modes/lightning.js"></script>

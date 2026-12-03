@@ -69,7 +69,8 @@ function renderNodeRoster() {
       <span class="node-sum"></span>
       <button class="del-node" title="Remove this node (2 at least stay)">×</button>
     `;
-    row.querySelector('.node-sum').textContent = `Node ${idx + 1} · size ${Number(node.size).toFixed(1)} · weight ${Number(node.w).toFixed(1)}`;
+    const tiled = S.mode === 'tiling' || S.layer.mode === 'tiling';
+    row.querySelector('.node-sum').textContent = `Node ${idx + 1}${tiled ? ' · ' + TILE_NAMES[tileShapeOf(node, idx)] : ''} · size ${Number(node.size).toFixed(1)} · weight ${Number(node.w).toFixed(1)}`;
     const gb = row.querySelector('.glyph-btn');
     gb.textContent = node.glyph;
     gb.classList.toggle('open', openNode === idx);
@@ -118,6 +119,23 @@ function renderNodeRoster() {
         });
         el.addEventListener('change', () => { commit(); renderNodeRoster(); });
       });
+      if (tiled) {
+        const lab = document.createElement('label'), sel = document.createElement('select');
+        lab.textContent = 'Tiling shape';
+        sel.className = 'nd-shape';
+        sel.id = lab.htmlFor = 'nd-shape';
+        sel.title = 'Tiling: the shape this node holds';
+        TILE_SHAPES.forEach(k => sel.add(new Option(TILE_NAMES[k], k)));
+        sel.value = tileShapeOf(node, idx);
+        sel.addEventListener('change', () => {
+          node.shape = sel.value;
+          update();
+          commit();
+          renderNodeRoster();
+          document.getElementById('nd-shape').focus();
+        });
+        det.prepend(lab, sel);
+      }
       wrap.appendChild(det);
     }
     r.appendChild(wrap);
@@ -208,7 +226,7 @@ function randomNodes(count) {
   }
   const prev = S.nodes;
   return pts.map((p, i) => ({ ...newNode(i, Math.round(p.x), Math.round(p.y)),
-    size: prev[i] ? prev[i].size : 1, w: prev[i] ? prev[i].w : 1 }));
+    size: prev[i] ? prev[i].size : 1, w: prev[i] ? prev[i].w : 1, ...(prev[i] && prev[i].shape ? { shape: prev[i].shape } : null) }));
 }
 
 // New size and line weight for every node, 0.6–1.8 each, median 1
@@ -469,6 +487,12 @@ function syncVals() {
   document.getElementById('glass-cg').classList.toggle('hidden', m !== 'glass');
   document.getElementById('water-cg').classList.toggle('hidden', m !== 'water');
   document.getElementById('oil-cg').classList.toggle('hidden', m !== 'oil');
+  document.getElementById('tiling-cg').classList.toggle('hidden', m !== 'tiling');
+  document.getElementById('v-tiling-blend').textContent = sanTiling(lget('tiling')).blend;
+  document.getElementById('tiling-set-row').classList.toggle('hidden', sanTiling(lget('tiling')).style !== 'flat');
+  // The node list shows each node's shape only while a layer is Tiling
+  const tiled = S.mode === 'tiling' || S.layer.mode === 'tiling';
+  if (tiled !== syncVals.tiled) { syncVals.tiled = tiled; renderNodeRoster(); }
   document.getElementById('cogs-cg').classList.toggle('hidden', m !== 'cogs');
   document.getElementById('v-cogs-spare').textContent = sanCogs(lget('cogs')).spare;
   document.getElementById('cogs-set-row').classList.toggle('hidden', sanCogs(lget('cogs')).style !== 'flat');
@@ -593,6 +617,10 @@ function syncControls() {
   document.getElementById('water-meet').value = wo.meet;
   document.getElementById('water-spacing').value = wo.spacing;
   document.getElementById('water-drops').value = wo.drops;
+  const ti = sanTiling(lget('tiling'));
+  document.getElementById('tiling-blend').value = ti.blend;
+  document.getElementById('tiling-style').value = ti.style;
+  document.getElementById('tiling-set').value = ti.set;
   const oo = sanOil(lget('oil'));
   document.getElementById('oil-merge').value = oo.merge;
   document.getElementById('oil-rings').checked = oo.rings;
@@ -1144,6 +1172,9 @@ function bindModeOptions() {
   optCtl('water-meet', 'water', 'meet', 'sel');
   optCtl('water-spacing', 'water', 'spacing', 'num');
   optCtl('water-drops', 'water', 'drops', 'num');
+  optCtl('tiling-blend', 'tiling', 'blend', 'num');
+  optCtl('tiling-style', 'tiling', 'style', 'sel');
+  optCtl('tiling-set', 'tiling', 'set', 'sel');
   optCtl('oil-merge', 'oil', 'merge', 'num');
   optCtl('oil-rings', 'oil', 'rings', 'check');
   optCtl('cogs-spare', 'cogs', 'spare', 'num');

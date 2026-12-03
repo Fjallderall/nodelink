@@ -147,7 +147,7 @@ function replay(ops, c, alphaMul = 1) {
 const RENDERERS = {
   pcb: renderPCB, foam: renderFoam, web: renderWeb, constellation: renderConstellation,
   chaosgate: renderChaosgate, arcane: renderArcane, stained: renderStained, spiderweb: renderSpiderweb, nebula: renderNebula,
-  lightning: renderLightning, microscope: renderMicroscope, vine: renderVine, glass: renderGlass, water: renderWater, oil: renderOil, cogs: renderCogs
+  lightning: renderLightning, microscope: renderMicroscope, vine: renderVine, glass: renderGlass, water: renderWater, oil: renderOil, cogs: renderCogs, tiling: renderTiling
 };
 const MODES = Object.keys(RENDERERS);
 
@@ -166,9 +166,9 @@ const DL = { key: null, main: null, layer: null };
 // thickness and colour are applied
 // when drawing, so they are not in it)
 function dlKey() {
-  const nodeKey = S.nodes.map(n => [n.x, n.y, n.size, n.w]);
+  const nodeKey = S.nodes.map(n => [n.x, n.y, n.size, n.w, n.shape]);
   const bnd = { ...S.boundary }; delete bnd.outside; delete bnd.lw; delete bnd.color;
-  return JSON.stringify([S.mode, S.density, S.sigma, S.weight, S.seed, S.dew, S.curved, S.nodeMarks, S.curve, S.pcb, S.web, S.nebula, S.lightning, S.chaos, S.stained, S.arcane, S.micro, S.vine, S.glass, S.water, S.oil, S.cogs, S.layer, bnd, nodeKey]);
+  return JSON.stringify([S.mode, S.density, S.sigma, S.weight, S.seed, S.dew, S.curved, S.nodeMarks, S.curve, S.pcb, S.web, S.nebula, S.lightning, S.chaos, S.stained, S.arcane, S.micro, S.vine, S.glass, S.water, S.oil, S.cogs, S.tiling, S.layer, bnd, nodeKey]);
 }
 function getDisplayList() {
   const key = dlKey();
