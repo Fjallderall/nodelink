@@ -36,7 +36,9 @@ const COG_RATE = 2;                    // teeth passing a mesh per second while 
 const COG_MAX = 420;
 const COG_BRANCH = 2;                  // most spares in a row off a train
 // Depth layer: a second plane of larger teeth, turning slower, faint
-const COG_DEEP = { scale: 1.7, rate: 0.4, spare: 50, alpha: 0.22 };
+// rate: its speed against the train; tickRate: the same while it ticks (a loop
+// step of ESC.loop train teeth must be whole teeth here too)
+const COG_DEEP = { scale: 1.7, rate: 0.4, tickRate: 0.5, spare: 50, alpha: 0.22 };
 const COG_COL = { node: '#e8c47a', train: '#ddd6c8', spare: '#b9a98c' };
 const COG_STYLES = ['flat', 'line'];
 const COG_BEATS = ['tick', 'smooth'];
@@ -350,9 +352,11 @@ function cogBody(c, g, m, weight, style, h, poly, circle, ring) {
 
 // The depth layer: a layout of its own, its nodes set off from the real ones,
 // recorded as a list of its own (ops.back) that drawSymmetric draws behind
-// everything. Only cogs within the front cogs' extent are drawn, so framing and
+// everything. beat.tick: it steps on the escapement's beats. Only cogs within the front cogs' extent are drawn, so framing and
 // cut sizes stay those of the front. Stills, PNG and strokes SVG; never the cut.
-function cogsDeep(c, nodes, density, sigma, seed, o, set, front) {
+function cogsDeep(c, nodes, density, sigma, seed, o, set, front, beat) {
+  const more = beat && beat.tick ? { ...beat, rate: COG_DEEP.tickRate } : undefined;
+  const rate = more ? more.rate : COG_DEEP.rate;
   let s = Math.floor(seed * 1e6) * 41 + 5;
   const R = () => sr(s++);
   const at = nodes.map(p => { const a = R() * 2 * Math.PI, d = 60 + 70 * R(); return { x: p.x + Math.cos(a) * d, y: p.y + Math.sin(a) * d, size: p.size }; });
@@ -370,7 +374,7 @@ function cogsDeep(c, nodes, density, sigma, seed, o, set, front) {
     if (g.x - r < x0 || g.x + r > x1 || g.y - r < y0 || g.y + r > y1) return;
     g.tooth = o.tooth;
     shown.push(g);
-    b.turn(g.x, g.y, g.dir * COG_RATE * COG_DEEP.rate * 2 * Math.PI / g.n, 1000 + i, g.n);
+    b.turn(g.x, g.y, g.dir * COG_RATE * rate * 2 * Math.PI / g.n, 1000 + i, g.n, more);
     drawCog(b, g, m, 1, o.spokes !== 'mixed' ? o.spokes : 'straight', sr(s + i), true);
     b.turn(null);
   });
@@ -392,7 +396,7 @@ function renderCogs(c, nodes, density, sigma, weight, seed) {
   const set = o.style === 'flat' ? COG_SETS[o.set] : null, tone = [];
   if (set && o.depth && c.ops && gears.length) {
     const front = gears.slice(); front.m = m;
-    cogsDeep(c, nodes, density, sigma, seed, o, set, front);
+    cogsDeep(c, nodes, density, sigma, seed, o, set, front, beat);
   }
   gears.forEach((g, i) => {
     g.tooth = o.tooth;

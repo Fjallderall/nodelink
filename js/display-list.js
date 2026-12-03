@@ -64,7 +64,8 @@ Rec.prototype.own = function (i) { (this.ops.own || (this.ops.own = [])).push(th
 // the ops themselves are unchanged, so stills and exports are not affected.
 // teeth (Cogs): the group is a cog with that many teeth (ringSpeed). more
 // (Cogs with an escapement): step = a loop moves a multiple of that many
-// teeth; tick = it moves in beats; part = 'wheel' | 'fork' | 'balance' |
+// teeth; tick = it moves in beats; rate = its speed against the train (depth
+// layer); part = 'wheel' | 'fork' | 'balance' |
 // 'spring' (cogBeatAngle); spring = the hairspring, redrawn instead of turned.
 Rec.prototype.turn = function (x, y, w, id, teeth, more) {
   const L = this.ops.turns || (this.ops.turns = []);
@@ -507,7 +508,9 @@ function ringSpeed(T, rl) {
   // moves the same whole number of teeth per loop (w × teeth is alike for all)
   if (T.teeth) {
     const step = T.step || 1;
-    const k = step * Math.max(1, Math.round(Math.abs(T.w) * T.teeth * rl.dur / (2 * Math.PI * step)));
+    // T.rate (the ticking depth layer): that share of the train's loop step
+    const r = T.rate || 1;
+    const k = r * step * Math.max(1, Math.round(Math.abs(T.w) * T.teeth * rl.dur / (2 * Math.PI * step * r)));
     return Math.sign(T.w) * k * 2 * Math.PI / (T.teeth * rl.dur);
   }
   if (!rl.whole) return T.w;

@@ -145,6 +145,28 @@ with sync_playwright() as p:
     bad += not ok
     print(('ok ' if ok else 'FAIL'), 'escapement: placed %s, pallet overlap %.4f m², loop closes %s, whole steps %s, ops left out of cut %d'
           % ([n for n, _ in r['placed']], worst, max(map(abs, r['closes'])) < 1e-9, r['loop'], r['cut']))
+    # Phase 72: the ticking depth layer steps on the escapement's beats, whole
+    # teeth per loop; Smooth keeps its own pace
+    r = pg.evaluate("""() => {
+      S.density = 5; S.seed = 22; S.nodes = [[-170, -130], [180, -170], [0, 160]].map(p => ({ x: p[0], y: p[1], size: 1, w: 1 }));
+      const run = beat => {
+        S.cogs = sanCogs({ spare: 60, style: 'flat', set: 'brass', depth: true, escape: true, beat }); update();
+        const ops = record(x => renderMode(x, 'cogs', 5, 1, 0.22));
+        const front = ops.turns.find(t => !t.part || t.part === 'wheel'), back = ops.back.turns[0];
+        const loop = [5, 12, 60].every(dur => ops.back.turns.every(t => {
+          const n = ringSpeed(t, { dur }) * dur * t.teeth / (2 * Math.PI);
+          return Math.abs(n - Math.round(n)) < 1e-9 && Math.round(n) !== 0; }));
+        // which 1/100 s steps each plane moves in, over 4 s, live and in a loop
+        const same = [null, { dur: 5 }].every(rl => Array.from({ length: 400 }, (_, i) => i / 100).every(t =>
+          [front, back].map(T => Math.abs(turnAngle(T, t + 0.01, rl) - turnAngle(T, t, rl)) > 1e-9).reduce((a, b) => a === b)));
+        return { loop, same, tick: !!back.tick, pace: Math.abs(back.w * back.teeth / (front.w * front.teeth)) };
+      };
+      return { tick: run('tick'), smooth: run('smooth') };
+    }""")
+    t, m2 = r['tick'], r['smooth']
+    ok = t['tick'] and t['same'] and t['loop'] and abs(t['pace'] - 0.5) < 1e-9 and not m2['tick'] and abs(m2['pace'] - 0.4) < 1e-9
+    bad += not ok
+    print(('ok ' if ok else 'FAIL'), 'ticking depth layer: same beats %s, whole teeth per loop %s, pace %.2f (smooth %.2f)' % (t['same'], t['loop'], t['pace'], m2['pace']))
     b.close()
 print('page errors:', errors)
 sys.exit(1 if bad or errors else 0)

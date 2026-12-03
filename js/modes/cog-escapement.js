@@ -7,7 +7,8 @@
 // one beat every ESC.beat teeth (the escape wheel moves half of one of its
 // teeth), the balance swings once there and back every two beats. S.cogs.beat
 // 'tick': the whole front train holds and jumps with the beat; 'smooth': it
-// glides, fork and balance move all the same. The still picture is tau = 0.
+// glides, fork and balance move all the same. The depth layer ticks with it. The
+// still picture is tau = 0.
 // A loop video moves a multiple of ESC.loop teeth (ringSpeed), which brings
 // every part (4-spoked wheels) back to exactly where it started.
 // The hairspring is redrawn live; it, its stud and the impulse pin are left out
@@ -35,7 +36,8 @@ function cogBeatAngle(T, a) {
   const tau = Math.abs(a) * T.teeth / (2 * Math.PI);
   if (T.part === 'fork') return escForkAt(tau) - escForkAt(0);
   if (T.part === 'balance' || T.part === 'spring') return escBalanceAt(tau) - escBalanceAt(0);
-  return Math.sign(a) * escTickTau(tau) * 2 * Math.PI / T.teeth;
+  const r = T.rate || 1;                  // the depth layer: same beats, r × the step
+  return Math.sign(a) * r * escTickTau(tau / r) * 2 * Math.PI / T.teeth;
 }
 
 // Points of the escapement on the carrier g: axle O, fork pivot P, balance B
