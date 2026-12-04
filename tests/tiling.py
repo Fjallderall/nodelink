@@ -60,7 +60,7 @@ with sync_playwright() as p:
     check('grid runs past every boundary', not cov, cov)
     tri = pg.evaluate("""() => {
       const keep = JSON.stringify(S.tiling), out = {};
-      for (const grid of ['square', 'tri']) for (const alt of [false, true]) {
+      for (const grid of ['square', 'tri', 'hex']) for (const alt of [false, true]) {
         S.tiling = sanTiling({ grid, alt });
         const t = performance.now(), n = record(c => renderMode(c, 'tiling', 10, 1, 0.3)).length;
         out[grid + alt] = [n, Math.round(performance.now() - t)];
@@ -68,6 +68,23 @@ with sync_playwright() as p:
       S.tiling = JSON.parse(keep); return out;
     }""")
     check('triangle grid and alternate edges render', all(n > 100 and ms < 2000 for n, ms in tri.values()), tri)
+    hx = pg.evaluate("""() => {
+      const keep = JSON.stringify([S.tiling, S.boundary]), gaps = [];
+      S.tiling = sanTiling({ grid: 'hex' });
+      // every cell corner is shared exactly, and the cells reach past each boundary
+      for (const shape of ['circle', 'square', 'pentagon', 'hexagon']) for (const dn of [1, 6, 10]) {
+        S.boundary.shape = shape;
+        const g = tileGrid(S.nodes, dn, 'hex'), w = Math.sqrt(3) * g.s;
+        if (boundaryPoly().map(ixf).some(q => q.y < (g.j0 + 1) * 1.5 * g.s || q.y > (g.j1 - 1) * 1.5 * g.s || q.x < (g.i0 + 1) * w || q.x > (g.i1 - 1) * w)) gaps.push(shape + dn);
+      }
+      [S.tiling, S.boundary] = JSON.parse(keep);
+      const nodes = S.nodes.map((n, i) => ({ ...n, pull: i ? -1 : 1 }));
+      const a = JSON.stringify(record(c => renderTiling(c, S.nodes, 6, 0, 1, 0.3))), b = JSON.stringify(record(c => renderTiling(c, nodes, 6, 0, 1, 0.3)));
+      ANIM.opts.drift = true; const d = animNodes(3).some(n => n.pull);
+      return { gaps, kept: sanTiling({ grid: 'hex' }).grid, pull: a !== b, drift: d };
+    }""")
+    check('hexagon grid is kept and runs past every boundary', hx['kept'] == 'hex' and not hx['gaps'], hx['gaps'])
+    check('Drift pull changes the shape mix', hx['pull'] and hx['drift'], hx)
     check('a node shape changes the picture', r['changed'])
     check('shape saved and loaded, unknown dropped', r['kept'] and r['clean'])
     check('record time ms by density, far nodes capped', max(r['times'].values()) < 1500 and r['far'] < 2e6, f"{r['times']} {r['far']}")

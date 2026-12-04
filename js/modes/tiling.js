@@ -1,5 +1,5 @@
 // ── TILING ─────────────────────────────────────────────────────────────────
-// A square or triangle lattice of tiles whose edges change shape across the design. Every
+// A square, triangle or hexagon lattice of tiles whose edges change shape across the design. Every
 // node holds one shape (node.shape; without one they go round TILE_SHAPES by
 // node number), and each lattice edge is a weighted mix of the shapes of the
 // nodes: weight exp(−(d − dmin) / τ), d in tiles from the middle of the edge,
@@ -13,9 +13,11 @@
 // shapes and never shifts the grid.
 // Density = smaller tiles, Jitter = how much edges differ in depth, Stroke
 // weight = line width. Options (S.tiling): blend 0–100 (patches … soft),
-// grid ('square', 'tri'), alt (every other edge flipped), style ('flat' two
-// colours, 'line' outlines), set (TILE_SETS). On the triangle grid the curves
-// are scaled to TILE_TRI_SLOPE.
+// grid ('square', 'tri', 'hex'), alt (every other edge flipped), style ('flat' colours:
+// two, three on hexagons, 'line' outlines), set (TILE_SETS). On the triangle grid the curves
+// are scaled to TILE_TRI_SLOPE; on the hexagon grid edges meet at 120°, so
+// they keep full depth. Drift also gives every node copy a 'pull' (animNodes):
+// its shape reaches further or less far over time, at any Blend or scale.
 // Cut files hold the lines only. Used by: RENDERERS, NODE DOM.
 const TILE_SHAPES = ['square', 'waves', 'leaf', 'fin', 'tendril', 'scallop', 'zigzag', 'step', 'knob', 'thorn'];
 const TILE_NAMES = { square: 'Straight', waves: 'Waves', leaf: 'Leaf', fin: 'Fin', tendril: 'Tendril', scallop: 'Scallop', zigzag: 'Zigzag', step: 'Step', knob: 'Knob', thorn: 'Thorn' };
@@ -47,18 +49,18 @@ const TILE_CURVES = (() => {
     thorn: { h: [[.3, -.02], [.62, .28], [.56, 0]], v: [[.3, .02], [.62, -.28], [.56, 0]] }
   };
 })();
-// a, b: the two tile colours; line: the edges; bg: round the tiles
+// a, b: the tile colours, c: the third one on hexagons; line: the edges; bg: round the tiles
 const TILE_SETS = {
-  ink: { a: '#2f3b48', b: '#efe7d6', line: '#c07a3a', bg: '#141a20' },
-  brass: { a: '#4a3418', b: '#d9a94f', line: '#f4e2b8', bg: '#140e06' },
-  slate: { a: '#37424a', b: '#b9c6cc', line: '#e8eef0', bg: '#10151a' },
-  moss: { a: '#23392b', b: '#a9bf86', line: '#e6ebc8', bg: '#0b130d' },
-  clay: { a: '#6a2f22', b: '#e3b49a', line: '#f6e3d3', bg: '#1a0c08' }
+  ink: { a: '#2f3b48', b: '#efe7d6', c: '#7d8a94', line: '#c07a3a', bg: '#141a20' },
+  brass: { a: '#4a3418', b: '#d9a94f', c: '#8f6a2c', line: '#f4e2b8', bg: '#140e06' },
+  slate: { a: '#37424a', b: '#b9c6cc', c: '#768791', line: '#e8eef0', bg: '#10151a' },
+  moss: { a: '#23392b', b: '#a9bf86', c: '#627a4f', line: '#e6ebc8', bg: '#0b130d' },
+  clay: { a: '#6a2f22', b: '#e3b49a', c: '#a8604a', line: '#f6e3d3', bg: '#1a0c08' }
 };
 function sanTiling(v) {
   v = v || {};
   const blend = (typeof v.blend === 'number' && isFinite(v.blend)) ? Math.min(100, Math.max(0, v.blend)) : 40;
-  return { blend, grid: v.grid === 'tri' ? 'tri' : 'square', alt: v.alt === true, style: v.style === 'line' ? 'line' : 'flat', set: Object.prototype.hasOwnProperty.call(TILE_SETS, v.set) ? v.set : 'ink' };
+  return { blend, grid: v.grid === 'tri' || v.grid === 'hex' ? v.grid : 'square', alt: v.alt === true, style: v.style === 'line' ? 'line' : 'flat', set: Object.prototype.hasOwnProperty.call(TILE_SETS, v.set) ? v.set : 'ink' };
 }
 // The shape a node holds (i: its index)
 function tileShapeOf(node, i) { return TILE_CURVES[node.shape] && TILE_SHAPES.includes(node.shape) ? node.shape : TILE_SHAPES[i % TILE_CYCLE]; }
@@ -105,7 +107,8 @@ function tilePoly(name) {
 }
 
 // The lattice: tile size and the range of tiles to draw
-function tileGrid(nodes, density, tri) {
+function tileGrid(nodes, density, grid) {
+  const tri = grid === 'tri', hex = grid === 'hex';
   let T = 120 - 9 * density;
   // The whole boundary, not fillRegion: that one is inset, and tiles must run
   // past the edge. pad (in tiles) keeps the wavy outer edges outside it.
@@ -120,7 +123,12 @@ function tileGrid(nodes, density, tri) {
   }
   // Triangle grid: rows h apart, each shifted half a side; a row's i range
   // is i0 - j/2 … i1 - j/2 (see tileTriRow)
-  const range = tri ? t => ({ T: t, j0: Math.floor(y0 / (t * TILE_H) - pad), j1: Math.ceil(y1 / (t * TILE_H) + pad), i0: x0 / t - pad - 1, i1: x1 / t + pad })
+  // Hexagon grid: pointy-top cells of side s = TILE_HEX × T (about the area of
+  // a square tile), axial (q, r); a row's q range is q0 - r/2 … q1 - r/2
+  const range = hex ? t => {
+    const s = TILE_HEX * t, w = Math.sqrt(3) * s;
+    return { T: t, s, j0: Math.floor(y0 / (1.5 * s) - pad) - 1, j1: Math.ceil(y1 / (1.5 * s) + pad) + 1, i0: x0 / w - pad - 1, i1: x1 / w + pad + 1 };
+  } : tri ? t => ({ T: t, j0: Math.floor(y0 / (t * TILE_H) - pad), j1: Math.ceil(y1 / (t * TILE_H) + pad), i0: x0 / t - pad - 1, i1: x1 / t + pad })
     : t => ({ T: t, i0: Math.floor(x0 / t - pad), j0: Math.floor(y0 / t - pad), i1: Math.ceil(x1 / t + pad), j1: Math.ceil(y1 / t + pad) });
   let g = range(T);
   while ((g.i1 - g.i0) * (g.j1 - g.j0) * (tri ? 2 : 1) > TILE_MAX) g = range(g.T * 1.1);
@@ -128,9 +136,10 @@ function tileGrid(nodes, density, tri) {
 }
 
 const TILE_H = Math.sqrt(3) / 2;
+const TILE_HEX = 0.62;
 // The mixed curve of an edge with its middle at (mx, my); dir picks the curve set
 function tileMix(mx, my, dir, T, nodes, shapes, tau) {
-  const d = nodes.map(n => Math.hypot(mx - n.x, my - n.y) / T - ((n.size || 1) - 1) * 1.5);
+  const d = nodes.map(n => Math.hypot(mx - n.x, my - n.y) / T - ((n.size || 1) - 1) * 1.5 - (n.pull || 0) * tau);
   const min = Math.min(...d), mix = {};
   let sum = 0;
   d.forEach((v, k) => { const w = Math.exp(-(v - min) / tau); mix[shapes[k]] = (mix[shapes[k]] || 0) + w; sum += w; });
@@ -177,11 +186,31 @@ function tileTriEdge(i, j, fam, T, nodes, shapes, tau, jitter, base, alt) {
   return waterSimplify(pts, TILE_SIMPLIFY);
 }
 
+// Hexagon grid. Cell (q, r) owns three of its sides: k = 0 right (top to
+// bottom), 1 lower right, 2 lower left (both running clockwise). Vertices come
+// from whole numbers, so neighbouring cells meet exactly
+const TILE_HEX_V = [[1, -1], [1, 1], [0, 2], [-1, 1]];
+function tileHexEdge(q, r, k, g, nodes, shapes, tau, jitter, base, alt) {
+  const at = ([dx, dy]) => ({ x: (2 * q + r + dx) * TILE_H * g.s, y: (3 * r + dy) * g.s / 2 });
+  const p = at(TILE_HEX_V[k]), e = at(TILE_HEX_V[k + 1]);
+  const dx = e.x - p.x, dy = e.y - p.y;
+  const xy = tileMix((p.x + e.x) / 2, (p.y + e.y) / 2, k ? 'h' : 'v', g.T, nodes, shapes, tau);
+  const depth = (alt && (q - r) & 1 ? -1 : 1) * (1 - jitter * 0.2 * sr(base + q * 7919 + r * 131 + k));
+  const pts = [p];
+  for (let n = 1; n < TILE_N - 1; n++) {
+    const x = xy[2 * n], y = xy[2 * n + 1] * depth;
+    pts.push({ x: p.x + x * dx - y * dy, y: p.y + x * dy + y * dx });
+  }
+  pts.push(e);
+  return waterSimplify(pts, TILE_SIMPLIFY);
+}
+
 function renderTiling(c, nodes, density, sigma, weight, seed) {
   if (!nodes.length) return;
   const o = sanTiling(S.tiling), set = TILE_SETS[o.set];
   const tri = o.grid === 'tri';
-  const { T, i0, j0, i1, j1 } = tileGrid(nodes, density, tri);
+  const g = tileGrid(nodes, density, o.grid);
+  const { T, i0, j0, i1, j1 } = g;
   const shapes = nodes.map(tileShapeOf), tau = 0.4 + 2.6 * o.blend / 100;
   const base = Math.floor(seed * 1e6) * 47 + 11;
   const H = new Map(), V = new Map();
@@ -199,6 +228,17 @@ function renderTiling(c, nodes, density, sigma, weight, seed) {
   };
   c.lineCap = 'round';
   c.lineJoin = 'round';
+  if (o.grid === 'hex') {
+    const cache = [new Map(), new Map(), new Map()];
+    const side = (k, q, r) => {
+      const key = q + ',' + r;
+      let e = cache[k].get(key);
+      if (!e) cache[k].set(key, e = tileHexEdge(q, r, k, g, nodes, shapes, tau, sigma / 100, base, o.alt));
+      return e;
+    };
+    renderTilingHex(c, o, set, weight, g, side, path);
+    return;
+  }
   if (tri) { renderTilingTri(c, o, set, weight, { i0, j0, i1, j1 }, edge, path); return; }
   if (o.style === 'flat') {
     if (c.nocut) c.nocut();
@@ -280,4 +320,49 @@ function renderTilingTri(c, o, set, weight, g, edge, path) {
     });
     c.stroke();
   });
+}
+
+// Hexagon grid: three colours, so no two neighbouring cells share one
+function renderTilingHex(c, o, set, weight, g, side, path) {
+  const cells = [], need = [new Set(), new Set(), new Set()];
+  let q0 = Infinity, q1 = -Infinity;
+  for (let r = g.j0; r < g.j1; r++) for (let q = Math.floor(g.i0 - r / 2); q < Math.ceil(g.i1 - r / 2); q++) {
+    cells.push([q, r]);
+    q0 = Math.min(q0, q); q1 = Math.max(q1, q);
+  }
+  // The six sides clockwise from the cell's right one: [side, q, r, backwards]
+  const sides = (q, r) => [[0, q, r, false], [1, q, r, false], [2, q, r, false], [0, q - 1, r, true], [1, q, r - 1, true], [2, q + 1, r - 1, true]];
+  cells.forEach(([q, r]) => sides(q, r).forEach(([k, i, j]) => need[k].add(i + ',' + j)));
+  if (o.style === 'flat') {
+    if (c.nocut) c.nocut();
+    [set.a, set.b, set.c].forEach((col, tone) => {
+      c.fillStyle = col;
+      cells.forEach(([q, r]) => {
+        if ((((q - r) % 3) + 3) % 3 !== tone) return;
+        c.beginPath();
+        sides(q, r).forEach(([k, i, j, back], n) => path(side(k, i, j), back, n === 0));
+        c.closePath();
+        c.fill();
+      });
+    });
+    if (c.nocut) c.nocut();
+  }
+  c.strokeStyle = set.line;
+  c.lineWidth = weight * (o.style === 'flat' ? 1.8 : 2.2);
+  // Every side once: the zigzag under each row as one path, then the upright sides
+  for (let r = g.j0 - 1; r < g.j1; r++) {
+    c.beginPath();
+    let joined = false;
+    for (let q = q0 - 1; q <= q1 + 1; q++) for (const k of [2, 1]) {
+      if (!need[k].has(q + ',' + r)) { joined = false; continue; }
+      path(side(k, q, r), true, !joined);
+      joined = true;
+    }
+    c.stroke();
+  }
+  for (let r = g.j0; r < g.j1; r++) {
+    c.beginPath();
+    for (let q = q0 - 1; q <= q1; q++) if (need[0].has(q + ',' + r)) path(side(0, q, r), false, true);
+    c.stroke();
+  }
 }

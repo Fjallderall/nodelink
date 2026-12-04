@@ -254,17 +254,18 @@
       <select id="tiling-grid" title="Tiling: the shape the tiles start from">
         <option value="square">Squares</option>
         <option value="tri">Triangles</option>
+        <option value="hex">Hexagons</option>
       </select>
       <label class="check" title="Tiling: every other edge bulges the opposite way, giving swollen and pinched tiles"><input type="checkbox" id="tiling-alt"> Alternate edges</label>
       <button type="button" class="btn" id="tiling-mix" style="margin-bottom:10px" title="Give every node a random shape">Mix shapes</button>
       <label for="tiling-style">Style</label>
-      <select id="tiling-style" title="Tiling: two flat colours with outlines, or outlines only">
-        <option value="flat">Flat two-tone</option>
+      <select id="tiling-style" title="Tiling: flat colours with outlines (two, three on hexagons), or outlines only">
+        <option value="flat">Flat colours</option>
         <option value="line">Line work</option>
       </select>
       <div id="tiling-set-row">
         <label for="tiling-set">Tile colours</label>
-        <select id="tiling-set" title="Tiling, flat two-tone: the colour set. The Colours section can still tint them">
+        <select id="tiling-set" title="Tiling, flat colours: the colour set. The Colours section can still tint them">
           <option value="ink">Ink and cream</option>
           <option value="brass">Brass</option>
           <option value="slate">Slate</option>

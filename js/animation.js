@@ -160,6 +160,7 @@ const DRAG_EASE = 1.5;          // s: a let-go node eases back into its drift
 const MORPH_SEED_STEP = 7717;   // seed step per Morph (a prime, so seeds don't repeat soon)
 const DRIFT_AMP = 46;           // world units: drift swing at Drift amount 1
 const DRIFT_FREQ = 1.6;         // speeds up every node's two drift sines
+const DRIFT_PULL = 1.2;         // Tiling: how strongly a drifting node's shape reach swells and shrinks (log weight)
 const PULSE_RATE = 1.6, PULSE_WIDTH = 0.9;   // rad/s; extra line width at the pulse peak
 const SPIN_RATE = 0.12;         // rad/s
 const HUE_RATE = 24;            // degrees/s of Colour cycle
@@ -189,12 +190,14 @@ function animNodes2(t, n1) { return animDrifts(1) === animDrifts(0) ? n1 : animN
 function animNodes(t, li = 0) {
   if (!animDrifts(li)) return S.nodes;
   const amp = DRIFT_AMP * ANIM.opts.driftAmt;
+  const swell = ANIM.opts.drift || animO2().drift ? DRIFT_PULL * ANIM.opts.driftAmt : 0;
   return S.nodes.map((n, i) => {
     const w = ANIM.dw[i] ?? 1;
     if (w <= 0) return n;
     const ws = w * w * (3 - 2 * w);
     const a = (0.23 + 0.11 * Math.sin(i * 2.1)) * DRIFT_FREQ, b = (0.19 + 0.09 * Math.cos(i * 1.7)) * DRIFT_FREQ;
-    return { ...n, x: n.x + ws * amp * Math.sin(t * a + i * 1.3), y: n.y + ws * amp * Math.sin(t * b + i * 2.9 + 1) };
+    const pull = swell && ws * swell * Math.sin(t * (0.31 + 0.07 * Math.cos(i * 2.3)) * DRIFT_FREQ + i * 2.4);
+    return { ...n, pull, x: n.x + ws * amp * Math.sin(t * a + i * 1.3), y: n.y + ws * amp * Math.sin(t * b + i * 2.9 + 1) };
   });
 }
 
@@ -960,7 +963,7 @@ function randomizeAll() {
   d.vine = { leaves: pickRandom([60, 100, 100, 150]), flowers: pickRandom([30, 60, 60, 90]), leaf: pickRandom(['almond', 'almond', 'round', 'ivy', 'mixed']),
     bloom: pickRandom(['mixed', 'blossom', 'daisy', 'rose']), tendrils: chance(0.8), veins: chance(0.85) };
   d.glass = { style: pickRandom(GLASS_STYLES), set: pickRandom(['jewel', 'jewel', 'pastel', 'amber', 'sea', 'clear']), light: chance(0.9) };
-  d.tiling = { blend: pickRandom([10, 25, 40, 40, 60]), grid: pickRandom(['square', 'square', 'tri']), alt: chance(0.3), style: pickRandom(['flat', 'flat', 'flat', 'line']), set: pickRandom(Object.keys(TILE_SETS)) };
+  d.tiling = { blend: pickRandom([10, 25, 40, 40, 60]), grid: pickRandom(['square', 'square', 'tri', 'hex']), alt: chance(0.3), style: pickRandom(['flat', 'flat', 'flat', 'line']), set: pickRandom(Object.keys(TILE_SETS)) };
   d.oil = { merge: pickRandom([20, 40, 50, 60, 80]), rings: chance(0.8) };
   d.cogs = { spare: pickRandom([0, 30, 60, 60, 100]), spokes: pickRandom(['mixed', 'mixed', 'mixed', 'straight', 'curved', 'holes']), style: pickRandom(['flat', 'flat', 'flat', 'line']), set: pickRandom(Object.keys(COG_SETS)), depth: chance(0.75), escape: chance(0.75), beat: pickRandom(['tick', 'tick', 'smooth']), tooth: pickRandom(['standard', 'standard', 'square', 'pointed']) };
   d.water = { meet: pickRandom(['wave', 'wave', 'stop', 'cross']), spacing: pickRandom([16, 20, 24, 24, 30, 36]), drops: pickRandom([0, 20, 40, 40, 70]) };
