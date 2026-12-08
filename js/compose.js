@@ -568,6 +568,7 @@ function fadeBuffer(i, w, h) {
 // Animation: F.items are designs (old one fading, new one drawing on).
 // c: target context (screen, offscreen or C2S), already through the colour
 // map. dl: { main, layer } from getDisplayList(), used when F is null.
+// A keyframe dissolve (items marked key) is blended per layer: drawDissolve.
 // F: ANIM.frame while animating. o: { raw, map, gaze, plain } from
 // renderDesign: the unmapped context, the colour map (map.l2: Layer 2's),
 // the design-page transform (Blink gaze) and plain (leave out the overlay
@@ -575,7 +576,48 @@ function fadeBuffer(i, w, h) {
 // Each helper below takes D, the replay's shared state (symState).
 function drawSymmetric(c, dl, F = null, o = {}) {
   const D = symState(c, F, o);
-  symLists(dl, F, D).forEach((L, li) => svgGroup(c, L[0].deep ? 'Depth layer' : svgLayerName(L[4]), () => symDrawList(D, L, li)));
+  const lists = symLists(dl, F, D);
+  // Not for the strokes SVG (no pixels to add) or the cut (a plain render)
+  if (!D.plain && !c.isSVG && D.raw.canvas && lists.some(L => L[7] != null)) { drawDissolves(D, lists); return; }
+  lists.forEach((L, li) => svgGroup(c, L[0].deep ? 'Depth layer' : svgLayerName(L[4]), () => symDrawList(D, L, li)));
+}
+// The old and new recording of one plane (Layer 2, depth, main) drawn together,
+// in the order the planes first appear
+function drawDissolves(D, lists) {
+  const planes = new Map();
+  lists.forEach((L, li) => {
+    const k = L[4] ? 'l2' : L[0].deep ? 'back' : 'main';
+    if (!planes.has(k)) planes.set(k, []);
+    planes.get(k).push([L, li]);
+  });
+  planes.forEach(P => {
+    // Nothing to blend: a layer that stays still has only the new one, at full
+    if (P.length === 1 && !(P[0][0][7] < 0.999)) symDrawList(D, P[0][0], P[0][1]);
+    else drawDissolve(D, P);
+  });
+}
+// Drawn one over the other at 1 − e and e, two filled shapes let a quarter of
+// the background through at the midpoint. So each list is drawn at full into a
+// buffer, the buffers are added ('lighter') at their weights, and the sum goes
+// on the picture once.
+function drawDissolve(D, P) {
+  const to = D.raw, { width, height } = to.canvas, T = to.getTransform();
+  const sum = fadeBuffer('xfSum', width, height), one = fadeBuffer('xfOne', width, height);
+  const sc = clearBuffer(sum, T);
+  P.forEach(([L, li]) => {
+    const [ops, a, prog, wp, isL2, base, F, w] = L, weight = w ?? 1;
+    if (weight <= 0.003) return;
+    const oc = clearBuffer(one, T);
+    // (a / weight: the list's own strength, with its dimming under Strikes)
+    symDrawList({ ...D, raw: oc, c: paletteCtx(oc, D.map) }, [ops, w == null ? a : a / w, prog, wp, isL2, base, F], li);
+    sc.save();
+    sc.setTransform(1, 0, 0, 1, 0, 0);
+    sc.globalCompositeOperation = 'lighter';
+    sc.globalAlpha = Math.min(1, weight);
+    sc.drawImage(one, 0, 0);
+    sc.restore();
+  });
+  blitBuffer(to, sum, 1);
 }
 // The SVG export puts each part of the design in its own named group, so a
 // layer can be selected in one go. Does nothing on a canvas.
@@ -601,7 +643,8 @@ function symState(c, F, o) {
   return { c, F, copies, raw: o.raw || c, map: o.map || null, gaze: o.gaze || null, plain: !!o.plain,
     rotOnly: copies.length > 1 && !S.sym.mirror, GD: Math.min(Math.PI * 2 / copies.length / 8, 0.12) };
 }
-// The lists to draw, in order: [ops, alpha, prog, warp, isL2, base, F]
+// The lists to draw, in order: [ops, alpha, prog, warp, isL2, base, F, weight]
+// (weight: only for the two sides of a keyframe dissolve, see drawDissolve)
 // (prog: draw-on progress, 1 when static; base: the layer's own strength;
 // F: the animation frame of the list's layer, ANIM.frame or ANIM.frame.l2)
 // A list with a plane behind it (ops.back: the Cogs depth layer, main design
@@ -616,8 +659,8 @@ function symLists(dl, F, D) {
   if (F) F.items.forEach(it => {
     const a2 = it.alpha2 ?? it.alpha;
     if (it.alpha <= 0.003 && a2 <= 0.003) return;
-    if (it.dl.layer) lists.push([it.dl.layer, alpha * a2 * strikeRest(S.layer.mode, F.l2 || F), it.prog2 ?? it.prog, addWarps(addWarps(it.warp2 !== undefined ? it.warp2 : it.warp, it.windL), breath(it.dl.layer, S.layer.mode, F.l2 || F)), true, alpha, F.l2 || F]);
-    if (it.alpha > 0.003) lists.push([it.dl.main, it.alpha * strikeRest(S.mode, F), it.prog, addWarps(addWarps(it.warp, it.windM), breath(it.dl.main, S.mode, F)), false, 1, F]);
+    if (it.dl.layer) lists.push([it.dl.layer, alpha * a2 * strikeRest(S.layer.mode, F.l2 || F), it.prog2 ?? it.prog, addWarps(addWarps(it.warp2 !== undefined ? it.warp2 : it.warp, it.windL), breath(it.dl.layer, S.layer.mode, F.l2 || F)), true, alpha, F.l2 || F, it.key ? a2 : null]);
+    if (it.alpha > 0.003) lists.push([it.dl.main, it.alpha * strikeRest(S.mode, F), it.prog, addWarps(addWarps(it.warp, it.windM), breath(it.dl.main, S.mode, F)), false, 1, F, it.key ? it.alpha : null]);
   });
   else { if (dl.layer) lists.push([dl.layer, alpha, 1, null, true, alpha]); lists.push([dl.main, 1, 1, null, false, 1]); }
   if (D.plain && D.map === STENCIL_MAP) return lists.map(L => L[0].nocut ? [cutOps(L[0]), ...L.slice(1)] : L);

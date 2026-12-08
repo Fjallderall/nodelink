@@ -431,6 +431,7 @@ function nudgeDesign(dx, dy) {
 
 // Reset view: centre on the origin, zoomed so the boundary fits
 function fitView() {
+  ANIM.ambView = null;
   S.pan = { x: 0, y: 0 };
   const B = S.boundary;
   if (pageActive()) { const r = pageRect(true); S.zoom = Math.max(0.2, Math.min(5, CC * 0.9 / Math.max(r.w, r.h))); return; }

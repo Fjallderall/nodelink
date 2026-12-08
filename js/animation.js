@@ -31,7 +31,7 @@ const ANIM = {
   time: 0, last: 0, raf: 0,
   keyRecAt: 0, keyMs: 0, keyMeasure: 0, keyWorst: 0,   // design-change re-records: when, their smoothed cost (ms), frames left to measure; see animTick
   cur: null, curKey: '', prev: null, fadeAt: 0, fadeDur: 1, prevKey: false, prevMorph: false, keyAt: 0, seedOff: 0, cycleAt: 0, nextMorph: 0, recAt: 0,
-  snapshot: null, uiTimer: 0,
+  snapshot: null, ambView: null, uiTimer: 0,
   trail: [], curBase: null, prevBase: null, curBase2: null, prevBase2: null, recMs: 0,
   dw: []   // per-node drift weight: 0 while dragged, eases back to 1 after
   , recEMA: 0, recMode: '',   // how long a recording takes (ms, smoothed) for the current mode
@@ -116,8 +116,10 @@ function nodeDrawStep(n, ct) {
   });
   return np;
 }
-// Keyframe crossfade: old 1 − e, new e (straight sum). Measured on PCB/foam
-// Flow: a 1.6 overlap made the brightness pulse ~11× more than this.
+// Keyframe crossfade: old 1 − e, new e. The two are added together before they
+// go on the picture (drawDissolve, compose.js), so where both have ink it stays
+// solid. Measured on PCB/foam Flow: a 1.6 overlap made the brightness pulse
+// ~11× more than this.
 const XF_K = 1;
 // Modes whose layout jumps when a node moves a little (PCB re-routes, foam
 // re-packs): drift doesn't redraw every frame for these, it takes a new
@@ -492,7 +494,7 @@ function animItems(o, t, now, warp) {
   const mk = (dl, a1, a2, p, extra) => ({ dl, alpha: a1, alpha2: a2, prog: o.draw ? p : 1, prog2: o2.draw ? p : 1, ...extra });
   // Crossfade out the previous design (morph, or a drift keyframe). A drift
   // keyframe also fades the new one in and keeps the draw-on progress.
-  let curIn = 1, curIn2 = 1;
+  let curIn = 1, curIn2 = 1, keyFade = false;
   // A keyframe crossfade only dissolves the layers that move; one that stays still is drawn from the new recording
   const dr1k = animDrifts(0), dr2k = animDrifts(1);
   if (ANIM.prev) {
@@ -500,20 +502,18 @@ function animItems(o, t, now, warp) {
     if (f >= 1) { ANIM.prev = null; ANIM.prevMorph = false; }
     else if (ANIM.prevKey) {
       const e = f * f * (3 - 2 * f);
+      keyFade = true;
       curIn = Math.min(1, e * XF_K);
       const pa = Math.min(1, (1 - e) * XF_K), still = !ANIM.prevMorph;
       curIn2 = still && !dr2k ? 1 : curIn;
       if (still && !dr1k) curIn = 1;
-      // A main design that covers its area (flat Tiling) keeps the old one
-      // solid under the new: two half-faded fills let the background through
-      const solid = !o.pulse && S.mode === 'tiling' && sanTiling(S.tiling).style === 'flat';
-      items.push(mk(ANIM.prev, still && !dr1k ? 0 : solid ? 1 : pa, still && !dr2k ? 0 : pa, prog));
+      items.push(mk(ANIM.prev, still && !dr1k ? 0 : pa, still && !dr2k ? 0 : pa, prog, { key: true }));
     } else items.push(mk(ANIM.prev, 1 - f, 1 - f, 1));
   }
   const pulse = o.pulse || o2.pulse ? 0.5 + 0.5 * Math.sin(t * PULSE_RATE) : 0;
   const curA = curIn * (o.pulse ? 0.7 + 0.3 * pulse : 1);   // dims to 70% at the trough
   const curA2 = curIn2 * (o2.pulse ? 0.7 + 0.3 * pulse : 1);
-  if (!warp) { items.push(mk(ANIM.cur, curA, curA2, prog)); return { items, np, pulse }; }
+  if (!warp) { items.push(mk(ANIM.cur, curA, curA2, prog, { key: keyFade })); return { items, np, pulse }; }
   // Older recordings dissolve away underneath, each bent from where it was recorded
   const nowN = animNodes(t), nowN2 = animNodes2(t, nowN), dr1 = animDrifts(0), dr2 = animDrifts(1);
   // Each layer is bent only if it drifts; alike layers share one warp
@@ -874,7 +874,8 @@ function syncAnimControls() {
 
 // ── Ambient: your design and animation settings, full screen, no UI.
 // Only zoom and pan change (to fill the screen, or by hand); the editor's are
-// restored on exit.
+// restored on exit. A framing set by hand is kept for the next time (ANIM.ambView,
+// not saved), until the editor's view changes or is fitted again (fitView).
 
 // The editor's square view, scaled so it fills the shorter side of the
 // screen (the canvas width always spans CC world units)
@@ -995,11 +996,21 @@ function randomizeAll() {
   update();
 }
 
+const viewKey = v => JSON.stringify([v.zoom, v.pan.x, v.pan.y]);
+// Ambient's view in editor terms (without the screen factor), if it differs
+// from the editor's
+function keepAmbientView(snap) {
+  const f = ANIM.ambF, v = { zoom: S.zoom / f, pan: { x: S.pan.x / f, y: S.pan.y / f }, from: viewKey(snap) };
+  const same = Math.abs(v.zoom - snap.zoom) < 1e-6 && Math.abs(v.pan.x - snap.pan.x) < 1e-6 && Math.abs(v.pan.y - snap.pan.y) < 1e-6;
+  ANIM.ambView = same ? null : v;
+}
 function enterAmbient() {
   if (ANIM.ambient) return;
   ANIM.snapshot = { zoom: S.zoom, pan: { ...S.pan }, playing: ANIM.playing, frozen: ANIM.frozen, showNodes: S.showNodes };
   ANIM.ambient = true;
   ANIM.ambF = 1;
+  const own = ANIM.ambView;
+  if (own && own.from === viewKey(ANIM.snapshot)) { S.zoom = own.zoom; S.pan = { ...own.pan }; }
   if (CUT.on) setCutPreview(false);
   setDrawer(false);
   document.body.classList.add('ambient');
@@ -1015,6 +1026,7 @@ function enterAmbient() {
 function exitAmbient() {
   if (!ANIM.ambient) return;
   const snap = ANIM.snapshot;
+  keepAmbientView(snap);
   ANIM.ambient = false;
   document.body.classList.remove('ambient', 'hide-cursor');
   if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
