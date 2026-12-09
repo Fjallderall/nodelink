@@ -21,6 +21,9 @@
 // 'straight', 'curved', 'holes'), style ('flat' solid cogs, 'line' outlines),
 // set (flat colours, COG_SETS), tooth (COG_TEETH; the layout is the same for
 // every shape). A saved design without a style stays 'line'.
+// finish ('flat' as before; 'machined' adds a rim groove, a raised hub and an
+// engraved ring on the node cogs, flat style only, Phase 89; a saved design
+// without it: flat). The detail is drawn over the cog and left out of cut files (nocut).
 // escape (true/false; a saved design without it: off) hangs 1–3 clock
 // escapements off the train, beat ('tick' / 'smooth'): cog-escapement.js.
 // renderCogs.last: the cogs of the last recording, for tests/cogs.py.
@@ -42,6 +45,7 @@ const COG_DEEP = { scale: 1.7, rate: 0.4, tickRate: 0.5, spare: 50, alpha: 0.22 
 const COG_COL = { node: '#e8c47a', train: '#ddd6c8', spare: '#b9a98c' };
 const COG_STYLES = ['flat', 'line'];
 const COG_BEATS = ['tick', 'smooth'];
+const COG_FINISH = ['flat', 'machined'];
 // Tooth shapes. add: tooth height above the pitch circle, × m. point: the
 // tooth is a straight-sided spike, this half-width (× m) 0.8 m below the pitch
 // circle, running out to nothing at the tip (pointed); half: half its width
@@ -70,6 +74,7 @@ function sanCogs(v) {
     depth: v.depth === true,
     escape: v.escape === true,
     beat: COG_BEATS.includes(v.beat) ? v.beat : 'tick',
+    finish: COG_FINISH.includes(v.finish) ? v.finish : 'flat',
     tooth: Object.prototype.hasOwnProperty.call(COG_TEETH, v.tooth) ? v.tooth : 'standard'
   };
 }
@@ -298,6 +303,28 @@ function drawCog(c, g, m, weight, style, h, fill) {
   c.beginPath(); c.arc(g.x, g.y, Math.max(0.4 * m, Math.min(g.r * 0.05, 0.6 * m)), 0, 2 * Math.PI); c.fill();
 }
 
+// Machined finish: shading cues over a flat cog, drawn in the cog's own turn so
+// they move with it. Black and white at low alpha work on every colour set.
+function drawFinish(c, g, m) {
+  const rim = g.r - COG_DED * m - Math.max(0.8 * m, g.r * 0.07);
+  const hub = Math.max(COG_AXLE * m * 1.8, g.r * 0.17);
+  if (rim - hub < 1.1 * m) return;
+  const w = Math.max(0.45 * m, g.r * 0.022);
+  const ring = (r, lw, col, a) => {
+    c.beginPath(); c.arc(g.x, g.y, r, 0, 2 * Math.PI);
+    c.lineWidth = lw; c.strokeStyle = col; c.globalAlpha = a; c.stroke();
+  };
+  if (c.nocut) c.nocut();
+  ring(rim, w, '#000', 0.34);                        // groove where the teeth meet the web
+  ring(rim - w * 1.1, w * 0.6, '#fff', 0.2);         // lit lip just inside it
+  c.beginPath(); c.arc(g.x, g.y, hub, 0, 2 * Math.PI);
+  c.fillStyle = '#fff'; c.globalAlpha = 0.13; c.fill();            // raised hub
+  ring(hub, w, '#000', 0.3);
+  if (g.node >= 0) ring(rim + (g.r - COG_DED * m - rim) * 0.5, w * 0.7, '#000', 0.24);   // engraved ring
+  c.globalAlpha = 1;
+  if (c.nocut) c.nocut();
+}
+
 function cogBody(c, g, m, weight, style, h, poly, circle, ring) {
   const lw = weight * (g.kind === 'node' ? 1.7 : 1.25);
   c.lineWidth = lw;
@@ -415,7 +442,10 @@ function renderCogs(c, nodes, density, sigma, weight, seed) {
     if (g.node >= 0 && c.own) c.own(g.node);
     // rad/s: COG_RATE teeth a second at every mesh, whatever the size
     if (c.turn) c.turn(g.x, g.y, g.dir * COG_RATE * 2 * Math.PI / g.n, i, g.n, beat);
-    if (g.kind === 'esc') drawCarrier(c, g, m, weight, !!set); else drawCog(c, g, m, weight, style, h, !!set);
+    if (g.kind === 'esc') drawCarrier(c, g, m, weight, !!set); else {
+      drawCog(c, g, m, weight, style, h, !!set);
+      if (set && o.finish === 'machined') drawFinish(c, g, m);
+    }
     if (c.turn) c.turn(null);
     if (g.node >= 0 && c.own) c.own(-1);
   });
