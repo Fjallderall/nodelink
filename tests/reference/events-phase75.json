@@ -5,6 +5,7 @@
 "('input', 'density', '3')",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -137,7 +138,8 @@
 "h": 88,
 "preset": "none",
 "unit": "mm",
-"w": 63
+"w": 63,
+"zoom": 1
 },
 "palette": {
 "glow": "#ffffff",
@@ -214,6 +216,7 @@
 "('change', 'density', None)",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -346,7 +349,8 @@
 "h": 88,
 "preset": "none",
 "unit": "mm",
-"w": 63
+"w": 63,
+"zoom": 1
 },
 "palette": {
 "glow": "#ffffff",
@@ -423,6 +427,7 @@
 "('input', 'sigma', '20')",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -555,7 +560,8 @@
 "h": 88,
 "preset": "none",
 "unit": "mm",
-"w": 63
+"w": 63,
+"zoom": 1
 },
 "palette": {
 "glow": "#ffffff",
@@ -632,6 +638,7 @@
 "('input', 'weight', '2.5')",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -764,7 +771,8 @@
 "h": 88,
 "preset": "none",
 "unit": "mm",
-"w": 63
+"w": 63,
+"zoom": 1
 },
 "palette": {
 "glow": "#ffffff",
@@ -841,6 +849,7 @@
 "('input', 'dew', '30')",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -973,7 +982,8 @@
 "h": 88,
 "preset": "none",
 "unit": "mm",
-"w": 63
+"w": 63,
+"zoom": 1
 },
 "palette": {
 "glow": "#ffffff",
@@ -1050,6 +1060,7 @@
 "('input', 'curve', '90')",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -1182,7 +1193,8 @@
 "h": 88,
 "preset": "none",
 "unit": "mm",
-"w": 63
+"w": 63,
+"zoom": 1
 },
 "palette": {
 "glow": "#ffffff",
@@ -1259,6 +1271,7 @@
 "('select', 'mode', 'pcb')",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -1391,7 +1404,8 @@
 "h": 88,
 "preset": "none",
 "unit": "mm",
-"w": 63
+"w": 63,
+"zoom": 1
 },
 "palette": {
 "glow": "#ffffff",
@@ -1468,6 +1482,7 @@
 "('fill', 'seed', '31337')",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -1600,7 +1615,8 @@
 "h": 88,
 "preset": "none",
 "unit": "mm",
-"w": 63
+"w": 63,
+"zoom": 1
 },
 "palette": {
 "glow": "#ffffff",
@@ -1677,6 +1693,7 @@
 "('click', 'btn-reseed')",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -1809,7 +1826,8 @@
 "h": 88,
 "preset": "none",
 "unit": "mm",
-"w": 63
+"w": 63,
+"zoom": 1
 },
 "palette": {
 "glow": "#ffffff",
@@ -1886,6 +1904,7 @@
 "('click', 'btn-random')",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -2018,7 +2037,8 @@
 "h": 88,
 "preset": "none",
 "unit": "mm",
-"w": 63
+"w": 63,
+"zoom": 1
 },
 "palette": {
 "glow": "#ffffff",
@@ -2095,6 +2115,7 @@
 "('select', 'sym-type', 'rot')",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -2227,7 +2248,8 @@
 "h": 88,
 "preset": "none",
 "unit": "mm",
-"w": 63
+"w": 63,
+"zoom": 1
 },
 "palette": {
 "glow": "#ffffff",
@@ -2304,6 +2326,7 @@
 "('input', 'sym-n', '5')",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -2436,7 +2459,8 @@
 "h": 88,
 "preset": "none",
 "unit": "mm",
-"w": 63
+"w": 63,
+"zoom": 1
 },
 "palette": {
 "glow": "#ffffff",
@@ -2513,6 +2537,7 @@
 "('check', 'sym-kaleido', True)",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -2645,7 +2670,8 @@
 "h": 88,
 "preset": "none",
 "unit": "mm",
-"w": 63
+"w": 63,
+"zoom": 1
 },
 "palette": {
 "glow": "#ffffff",
@@ -2722,6 +2748,7 @@
 "('select', 'sym-type', 'mirror')",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -2854,7 +2881,8 @@
 "h": 88,
 "preset": "none",
 "unit": "mm",
-"w": 63
+"w": 63,
+"zoom": 1
 },
 "palette": {
 "glow": "#ffffff",
@@ -2931,6 +2959,7 @@
 "('select', 'sym-type', 'off')",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -3063,7 +3092,8 @@
 "h": 88,
 "preset": "none",
 "unit": "mm",
-"w": 63
+"w": 63,
+"zoom": 1
 },
 "palette": {
 "glow": "#ffffff",
@@ -3140,6 +3170,7 @@
 "('select', 'layer-mode', 'foam')",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -3272,7 +3303,8 @@
 "h": 88,
 "preset": "none",
 "unit": "mm",
-"w": 63
+"w": 63,
+"zoom": 1
 },
 "palette": {
 "glow": "#ffffff",
@@ -3349,6 +3381,7 @@
 "('input', 'layer-strength', '40')",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -3481,7 +3514,8 @@
 "h": 88,
 "preset": "none",
 "unit": "mm",
-"w": 63
+"w": 63,
+"zoom": 1
 },
 "palette": {
 "glow": "#ffffff",
@@ -3558,6 +3592,7 @@
 "('click', '#ed-layer button[data-l=\"2\"]')",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -3690,7 +3725,8 @@
 "h": 88,
 "preset": "none",
 "unit": "mm",
-"w": 63
+"w": 63,
+"zoom": 1
 },
 "palette": {
 "glow": "#ffffff",
@@ -3767,6 +3803,7 @@
 "('input', 'density', '7')",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -3899,7 +3936,8 @@
 "h": 88,
 "preset": "none",
 "unit": "mm",
-"w": 63
+"w": 63,
+"zoom": 1
 },
 "palette": {
 "glow": "#ffffff",
@@ -3976,6 +4014,7 @@
 "('click', 'layer-swap')",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -4191,7 +4230,8 @@
 "h": 88,
 "preset": "none",
 "unit": "mm",
-"w": 63
+"w": 63,
+"zoom": 1
 },
 "palette": {
 "glow": "#ffffff",
@@ -4268,6 +4308,7 @@
 "('click', '#ed-layer button[data-l=\"1\"]')",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -4483,7 +4524,8 @@
 "h": 88,
 "preset": "none",
 "unit": "mm",
-"w": 63
+"w": 63,
+"zoom": 1
 },
 "palette": {
 "glow": "#ffffff",
@@ -4560,6 +4602,7 @@
 "('select', 'bnd-shape', 'hexagon')",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -4775,7 +4818,8 @@
 "h": 88,
 "preset": "none",
 "unit": "mm",
-"w": 63
+"w": 63,
+"zoom": 1
 },
 "palette": {
 "glow": "#ffffff",
@@ -4852,6 +4896,7 @@
 "('input', 'bnd-size', '400')",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -5067,7 +5112,8 @@
 "h": 88,
 "preset": "none",
 "unit": "mm",
-"w": 63
+"w": 63,
+"zoom": 1
 },
 "palette": {
 "glow": "#ffffff",
@@ -5144,6 +5190,7 @@
 "('input', 'xf-scale', '150')",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -5359,7 +5406,8 @@
 "h": 88,
 "preset": "none",
 "unit": "mm",
-"w": 63
+"w": 63,
+"zoom": 1
 },
 "palette": {
 "glow": "#ffffff",
@@ -5436,6 +5484,7 @@
 "('input', 'xf-rot', '30')",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -5651,7 +5700,8 @@
 "h": 88,
 "preset": "none",
 "unit": "mm",
-"w": 63
+"w": 63,
+"zoom": 1
 },
 "palette": {
 "glow": "#ffffff",
@@ -5728,6 +5778,7 @@
 "('click', 'xf-fit')",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -5943,7 +5994,8 @@
 "h": 88,
 "preset": "none",
 "unit": "mm",
-"w": 63
+"w": 63,
+"zoom": 1
 },
 "palette": {
 "glow": "#ffffff",
@@ -6021,6 +6073,7 @@
 "('click', 'xf-centre')",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -6236,7 +6289,8 @@
 "h": 88,
 "preset": "none",
 "unit": "mm",
-"w": 63
+"w": 63,
+"zoom": 1
 },
 "palette": {
 "glow": "#ffffff",
@@ -6313,6 +6367,7 @@
 "('click', 'xf-reset')",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -6528,7 +6583,8 @@
 "h": 88,
 "preset": "none",
 "unit": "mm",
-"w": 63
+"w": 63,
+"zoom": 1
 },
 "palette": {
 "glow": "#ffffff",
@@ -6605,6 +6661,7 @@
 "('click', 'xf-move')",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -6820,7 +6877,8 @@
 "h": 88,
 "preset": "none",
 "unit": "mm",
-"w": 63
+"w": 63,
+"zoom": 1
 },
 "palette": {
 "glow": "#ffffff",
@@ -6897,6 +6955,7 @@
 "('click', 'btn-move')",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -7112,7 +7171,8 @@
 "h": 88,
 "preset": "none",
 "unit": "mm",
-"w": 63
+"w": 63,
+"zoom": 1
 },
 "palette": {
 "glow": "#ffffff",
@@ -7189,6 +7249,7 @@
 "('select', 'bnd-border', 'double')",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -7404,7 +7465,8 @@
 "h": 88,
 "preset": "none",
 "unit": "mm",
-"w": 63
+"w": 63,
+"zoom": 1
 },
 "palette": {
 "glow": "#ffffff",
@@ -7481,6 +7543,7 @@
 "('select', 'pg-preset', 'a5')",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -7696,7 +7759,8 @@
 "h": 210,
 "preset": "a5",
 "unit": "mm",
-"w": 148
+"w": 148,
+"zoom": 1
 },
 "palette": {
 "glow": "#ffffff",
@@ -7773,6 +7837,7 @@
 "('select', 'pg-unit', 'px')",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -7988,7 +8053,8 @@
 "h": 2480,
 "preset": "a5",
 "unit": "px",
-"w": 1748
+"w": 1748,
+"zoom": 1
 },
 "palette": {
 "glow": "#ffffff",
@@ -8065,6 +8131,7 @@
 "('fill', 'pg-w', '900')",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -8280,7 +8347,8 @@
 "h": 2480,
 "preset": "custom",
 "unit": "px",
-"w": 900
+"w": 900,
+"zoom": 1
 },
 "palette": {
 "glow": "#ffffff",
@@ -8357,6 +8425,7 @@
 "('fill', 'pg-bleed', '3')",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -8572,7 +8641,8 @@
 "h": 2480,
 "preset": "custom",
 "unit": "px",
-"w": 900
+"w": 900,
+"zoom": 1
 },
 "palette": {
 "glow": "#ffffff",
@@ -8649,6 +8719,7 @@
 "('check', 'pg-clip', False)",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -8864,7 +8935,8 @@
 "h": 2480,
 "preset": "custom",
 "unit": "px",
-"w": 900
+"w": 900,
+"zoom": 1
 },
 "palette": {
 "glow": "#ffffff",
@@ -8941,6 +9013,7 @@
 "('click', 'pg-rotate')",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -9156,7 +9229,8 @@
 "h": 900,
 "preset": "custom",
 "unit": "px",
-"w": 2480
+"w": 2480,
+"zoom": 1
 },
 "palette": {
 "glow": "#ffffff",
@@ -9233,6 +9307,7 @@
 "('select', 'pg-unit', 'mm')",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -9448,7 +9523,8 @@
 "h": 76.2,
 "preset": "custom",
 "unit": "mm",
-"w": 210
+"w": 210,
+"zoom": 1
 },
 "palette": {
 "glow": "#ffffff",
@@ -9525,6 +9601,7 @@
 "('input', 'pcb-pour', '75')",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -9740,7 +9817,8 @@
 "h": 76.2,
 "preset": "custom",
 "unit": "mm",
-"w": 210
+"w": 210,
+"zoom": 1
 },
 "palette": {
 "glow": "#ffffff",
@@ -9817,6 +9895,7 @@
 "('check', 'pcb-meander', False)",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -10032,7 +10111,8 @@
 "h": 76.2,
 "preset": "custom",
 "unit": "mm",
-"w": 210
+"w": 210,
+"zoom": 1
 },
 "palette": {
 "glow": "#ffffff",
@@ -10109,6 +10189,7 @@
 "('check', 'pcb-silk', True)",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -10324,7 +10405,8 @@
 "h": 76.2,
 "preset": "custom",
 "unit": "mm",
-"w": 210
+"w": 210,
+"zoom": 1
 },
 "palette": {
 "glow": "#ffffff",
@@ -10401,6 +10483,7 @@
 "('check', 'stain-ragged', True)",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -10616,7 +10699,8 @@
 "h": 76.2,
 "preset": "custom",
 "unit": "mm",
-"w": 210
+"w": 210,
+"zoom": 1
 },
 "palette": {
 "glow": "#ffffff",
@@ -10693,6 +10777,7 @@
 "('check', 'stain-ring', False)",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -10908,7 +10993,8 @@
 "h": 76.2,
 "preset": "custom",
 "unit": "mm",
-"w": 210
+"w": 210,
+"zoom": 1
 },
 "palette": {
 "glow": "#ffffff",
@@ -10985,6 +11071,7 @@
 "('check', 'neb-glow', False)",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -11200,7 +11287,8 @@
 "h": 76.2,
 "preset": "custom",
 "unit": "mm",
-"w": 210
+"w": 210,
+"zoom": 1
 },
 "palette": {
 "glow": "#ffffff",
@@ -11277,6 +11365,7 @@
 "('select', 'chaos-style', 'pillar')",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -11492,7 +11581,8 @@
 "h": 76.2,
 "preset": "custom",
 "unit": "mm",
-"w": 210
+"w": 210,
+"zoom": 1
 },
 "palette": {
 "glow": "#ffffff",
@@ -11569,6 +11659,7 @@
 "('check', 'chaos-frames', True)",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -11784,7 +11875,8 @@
 "h": 76.2,
 "preset": "custom",
 "unit": "mm",
-"w": 210
+"w": 210,
+"zoom": 1
 },
 "palette": {
 "glow": "#ffffff",
@@ -11861,6 +11953,7 @@
 "('check', 'chaos-links', False)",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -12076,7 +12169,8 @@
 "h": 76.2,
 "preset": "custom",
 "unit": "mm",
-"w": 210
+"w": 210,
+"zoom": 1
 },
 "palette": {
 "glow": "#ffffff",
@@ -12153,6 +12247,7 @@
 "('check', 'light-glow', False)",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -12368,7 +12463,8 @@
 "h": 76.2,
 "preset": "custom",
 "unit": "mm",
-"w": 210
+"w": 210,
+"zoom": 1
 },
 "palette": {
 "glow": "#ffffff",
@@ -12445,6 +12541,7 @@
 "('check', 'light-fill', False)",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -12660,7 +12757,8 @@
 "h": 76.2,
 "preset": "custom",
 "unit": "mm",
-"w": 210
+"w": 210,
+"zoom": 1
 },
 "palette": {
 "glow": "#ffffff",
@@ -12737,6 +12835,7 @@
 "('check', 'arc-snap', True)",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -12952,7 +13051,8 @@
 "h": 76.2,
 "preset": "custom",
 "unit": "mm",
-"w": 210
+"w": 210,
+"zoom": 1
 },
 "palette": {
 "glow": "#ffffff",
@@ -13029,6 +13129,7 @@
 "('input', 'arc-wobble', '40')",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -13244,7 +13345,8 @@
 "h": 76.2,
 "preset": "custom",
 "unit": "mm",
-"w": 210
+"w": 210,
+"zoom": 1
 },
 "palette": {
 "glow": "#ffffff",
@@ -13321,6 +13423,7 @@
 "('check', 'arc-links', False)",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -13536,7 +13639,8 @@
 "h": 76.2,
 "preset": "custom",
 "unit": "mm",
-"w": 210
+"w": 210,
+"zoom": 1
 },
 "palette": {
 "glow": "#ffffff",
@@ -13613,6 +13717,7 @@
 "('check', 'arc-sats', False)",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -13828,7 +13933,8 @@
 "h": 76.2,
 "preset": "custom",
 "unit": "mm",
-"w": 210
+"w": 210,
+"zoom": 1
 },
 "palette": {
 "glow": "#ffffff",
@@ -13905,6 +14011,7 @@
 "('check', 'micro-veins', False)",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -14120,7 +14227,8 @@
 "h": 76.2,
 "preset": "custom",
 "unit": "mm",
-"w": 210
+"w": 210,
+"zoom": 1
 },
 "palette": {
 "glow": "#ffffff",
@@ -14197,6 +14305,7 @@
 "('input', 'micro-orgs', '150')",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -14412,7 +14521,8 @@
 "h": 76.2,
 "preset": "custom",
 "unit": "mm",
-"w": 210
+"w": 210,
+"zoom": 1
 },
 "palette": {
 "glow": "#ffffff",
@@ -14489,6 +14599,7 @@
 "('select', 'micro-cilia', 'on')",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -14704,7 +14815,8 @@
 "h": 76.2,
 "preset": "custom",
 "unit": "mm",
-"w": 210
+"w": 210,
+"zoom": 1
 },
 "palette": {
 "glow": "#ffffff",
@@ -14781,6 +14893,7 @@
 "('check', 'micro-detail', False)",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -14996,7 +15109,8 @@
 "h": 76.2,
 "preset": "custom",
 "unit": "mm",
-"w": 210
+"w": 210,
+"zoom": 1
 },
 "palette": {
 "glow": "#ffffff",
@@ -15073,6 +15187,7 @@
 "('input', 'vine-leaves', '50')",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -15288,7 +15403,8 @@
 "h": 76.2,
 "preset": "custom",
 "unit": "mm",
-"w": 210
+"w": 210,
+"zoom": 1
 },
 "palette": {
 "glow": "#ffffff",
@@ -15365,6 +15481,7 @@
 "('input', 'vine-flowers', '90')",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -15580,7 +15697,8 @@
 "h": 76.2,
 "preset": "custom",
 "unit": "mm",
-"w": 210
+"w": 210,
+"zoom": 1
 },
 "palette": {
 "glow": "#ffffff",
@@ -15657,6 +15775,7 @@
 "('select', 'vine-leaf', 'ivy')",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -15872,7 +15991,8 @@
 "h": 76.2,
 "preset": "custom",
 "unit": "mm",
-"w": 210
+"w": 210,
+"zoom": 1
 },
 "palette": {
 "glow": "#ffffff",
@@ -15949,6 +16069,7 @@
 "('select', 'vine-bloom', 'rose')",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -16164,7 +16285,8 @@
 "h": 76.2,
 "preset": "custom",
 "unit": "mm",
-"w": 210
+"w": 210,
+"zoom": 1
 },
 "palette": {
 "glow": "#ffffff",
@@ -16241,6 +16363,7 @@
 "('select', 'vine-season', 'autumn')",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -16456,7 +16579,8 @@
 "h": 76.2,
 "preset": "custom",
 "unit": "mm",
-"w": 210
+"w": 210,
+"zoom": 1
 },
 "palette": {
 "glow": "#ffffff",
@@ -16533,6 +16657,7 @@
 "('check', 'vine-tendrils', False)",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -16748,7 +16873,8 @@
 "h": 76.2,
 "preset": "custom",
 "unit": "mm",
-"w": 210
+"w": 210,
+"zoom": 1
 },
 "palette": {
 "glow": "#ffffff",
@@ -16825,6 +16951,7 @@
 "('check', 'vine-veins', False)",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -17040,7 +17167,8 @@
 "h": 76.2,
 "preset": "custom",
 "unit": "mm",
-"w": 210
+"w": 210,
+"zoom": 1
 },
 "palette": {
 "glow": "#ffffff",
@@ -17117,6 +17245,7 @@
 "('select', 'glass-style', 'tiffany')",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -17332,7 +17461,8 @@
 "h": 76.2,
 "preset": "custom",
 "unit": "mm",
-"w": 210
+"w": 210,
+"zoom": 1
 },
 "palette": {
 "glow": "#ffffff",
@@ -17409,6 +17539,7 @@
 "('select', 'glass-set', 'sea')",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -17624,7 +17755,8 @@
 "h": 76.2,
 "preset": "custom",
 "unit": "mm",
-"w": 210
+"w": 210,
+"zoom": 1
 },
 "palette": {
 "glow": "#ffffff",
@@ -17701,6 +17833,7 @@
 "('check', 'glass-light', False)",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -17916,7 +18049,8 @@
 "h": 76.2,
 "preset": "custom",
 "unit": "mm",
-"w": 210
+"w": 210,
+"zoom": 1
 },
 "palette": {
 "glow": "#ffffff",
@@ -17993,6 +18127,7 @@
 "('check', 'curved', False)",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -18208,7 +18343,8 @@
 "h": 76.2,
 "preset": "custom",
 "unit": "mm",
-"w": 210
+"w": 210,
+"zoom": 1
 },
 "palette": {
 "glow": "#ffffff",
@@ -18285,6 +18421,7 @@
 "('click', 'btn-undo')",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -18500,7 +18637,8 @@
 "h": 76.2,
 "preset": "custom",
 "unit": "mm",
-"w": 210
+"w": 210,
+"zoom": 1
 },
 "palette": {
 "glow": "#ffffff",
@@ -18577,6 +18715,7 @@
 "('click', 'btn-undo')",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -18792,7 +18931,8 @@
 "h": 76.2,
 "preset": "custom",
 "unit": "mm",
-"w": 210
+"w": 210,
+"zoom": 1
 },
 "palette": {
 "glow": "#ffffff",
@@ -18869,6 +19009,7 @@
 "('click', 'btn-redo')",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -19084,7 +19225,8 @@
 "h": 76.2,
 "preset": "custom",
 "unit": "mm",
-"w": 210
+"w": 210,
+"zoom": 1
 },
 "palette": {
 "glow": "#ffffff",
@@ -19161,6 +19303,7 @@
 "('key', 'Control+z')",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -19376,7 +19519,8 @@
 "h": 76.2,
 "preset": "custom",
 "unit": "mm",
-"w": 210
+"w": 210,
+"zoom": 1
 },
 "palette": {
 "glow": "#ffffff",
@@ -19453,6 +19597,7 @@
 "('key', 'Control+Shift+Z')",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -19668,7 +19813,8 @@
 "h": 76.2,
 "preset": "custom",
 "unit": "mm",
-"w": 210
+"w": 210,
+"zoom": 1
 },
 "palette": {
 "glow": "#ffffff",
@@ -19745,6 +19891,7 @@
 "('key', 'Control+y')",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -19960,7 +20107,8 @@
 "h": 76.2,
 "preset": "custom",
 "unit": "mm",
-"w": 210
+"w": 210,
+"zoom": 1
 },
 "palette": {
 "glow": "#ffffff",
@@ -20037,6 +20185,7 @@
 "('select', 'palette', 'tint')",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -20252,7 +20401,8 @@
 "h": 76.2,
 "preset": "custom",
 "unit": "mm",
-"w": 210
+"w": 210,
+"zoom": 1
 },
 "palette": {
 "glow": "#c8ffd4",
@@ -20329,6 +20479,7 @@
 "('select', 'l2-colour', 'own')",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -20544,7 +20695,8 @@
 "h": 76.2,
 "preset": "custom",
 "unit": "mm",
-"w": 210
+"w": 210,
+"zoom": 1
 },
 "palette": {
 "glow": "#c8ffd4",
@@ -20625,6 +20777,7 @@
 "('select', 'l2-colour', 'same')",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -20840,7 +20993,8 @@
 "h": 76.2,
 "preset": "custom",
 "unit": "mm",
-"w": 210
+"w": 210,
+"zoom": 1
 },
 "palette": {
 "glow": "#c8ffd4",
@@ -20917,6 +21071,7 @@
 "('color', 'ink', '#ff0000')",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -21132,7 +21287,8 @@
 "h": 76.2,
 "preset": "custom",
 "unit": "mm",
-"w": 210
+"w": 210,
+"zoom": 1
 },
 "palette": {
 "glow": "#c8ffd4",
@@ -21209,6 +21365,7 @@
 "('select', 'palette', 'stencil')",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -21424,7 +21581,8 @@
 "h": 76.2,
 "preset": "custom",
 "unit": "mm",
-"w": 210
+"w": 210,
+"zoom": 1
 },
 "palette": {
 "glow": "#c8ffd4",
@@ -21501,6 +21659,7 @@
 "('color', 'paper', '#00ff00')",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -21716,7 +21875,8 @@
 "h": 76.2,
 "preset": "custom",
 "unit": "mm",
-"w": 210
+"w": 210,
+"zoom": 1
 },
 "palette": {
 "glow": "#c8ffd4",
@@ -21793,6 +21953,7 @@
 "('click', 'btn-add-node')",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -22015,7 +22176,8 @@
 "h": 76.2,
 "preset": "custom",
 "unit": "mm",
-"w": 210
+"w": 210,
+"zoom": 1
 },
 "palette": {
 "glow": "#c8ffd4",
@@ -22092,6 +22254,7 @@
 "('click', 'btn-reset-nodes')",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -22314,7 +22477,8 @@
 "h": 76.2,
 "preset": "custom",
 "unit": "mm",
-"w": 210
+"w": 210,
+"zoom": 1
 },
 "palette": {
 "glow": "#c8ffd4",
@@ -22391,6 +22555,7 @@
 "('nodedrag', None)",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -22613,7 +22778,8 @@
 "h": 76.2,
 "preset": "custom",
 "unit": "mm",
-"w": 210
+"w": 210,
+"zoom": 1
 },
 "palette": {
 "glow": "#c8ffd4",
@@ -22690,6 +22856,7 @@
 "('click', 'btn-toggle-nodes')",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -22912,7 +23079,8 @@
 "h": 76.2,
 "preset": "custom",
 "unit": "mm",
-"w": 210
+"w": 210,
+"zoom": 1
 },
 "palette": {
 "glow": "#c8ffd4",
@@ -22989,6 +23157,7 @@
 "('click', 'tb-shuffle')",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -23225,7 +23394,8 @@
 "h": 76.2,
 "preset": "custom",
 "unit": "mm",
-"w": 210
+"w": 210,
+"zoom": 1
 },
 "palette": {
 "glow": "#c8ffd4",
@@ -23302,6 +23472,7 @@
 "('click', 'tb-randomize')",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -23448,7 +23619,8 @@
 "h": 76.2,
 "preset": "custom",
 "unit": "mm",
-"w": 210
+"w": 210,
+"zoom": 1
 },
 "palette": {
 "glow": "#f2fbff",
@@ -23525,6 +23697,7 @@
 "('click', 'btn-auto-place')",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -23671,7 +23844,8 @@
 "h": 76.2,
 "preset": "custom",
 "unit": "mm",
-"w": 210
+"w": 210,
+"zoom": 1
 },
 "palette": {
 "glow": "#f2fbff",
@@ -23748,6 +23922,7 @@
 "('click', 'btn-fav')",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -23894,7 +24069,8 @@
 "h": 76.2,
 "preset": "custom",
 "unit": "mm",
-"w": 210
+"w": 210,
+"zoom": 1
 },
 "palette": {
 "glow": "#f2fbff",
@@ -23971,6 +24147,7 @@
 "('select', 'ex-frame', 'page')",
 {
 "E": {
+"closeGaps": true,
 "cm": 10,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -24117,7 +24294,8 @@
 "h": 76.2,
 "preset": "custom",
 "unit": "mm",
-"w": 210
+"w": 210,
+"zoom": 1
 },
 "palette": {
 "glow": "#f2fbff",
@@ -24194,6 +24372,7 @@
 "('fill', 'ex-cm', '15')",
 {
 "E": {
+"closeGaps": true,
 "cm": 15,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -24340,7 +24519,8 @@
 "h": 76.2,
 "preset": "custom",
 "unit": "mm",
-"w": 210
+"w": 210,
+"zoom": 1
 },
 "palette": {
 "glow": "#f2fbff",
@@ -24417,6 +24597,7 @@
 "('select', 'ex-dpi', '600')",
 {
 "E": {
+"closeGaps": true,
 "cm": 15,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -24563,7 +24744,8 @@
 "h": 76.2,
 "preset": "custom",
 "unit": "mm",
-"w": 210
+"w": 210,
+"zoom": 1
 },
 "palette": {
 "glow": "#f2fbff",
@@ -24640,6 +24822,7 @@
 "('check', 'ex-transparent', False)",
 {
 "E": {
+"closeGaps": true,
 "cm": 15,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -24786,7 +24969,8 @@
 "h": 76.2,
 "preset": "custom",
 "unit": "mm",
-"w": 210
+"w": 210,
+"zoom": 1
 },
 "palette": {
 "glow": "#f2fbff",
@@ -24863,6 +25047,7 @@
 "('fill', 'ex-minmm', '1.2')",
 {
 "E": {
+"closeGaps": true,
 "cm": 15,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -25009,7 +25194,8 @@
 "h": 76.2,
 "preset": "custom",
 "unit": "mm",
-"w": 210
+"w": 210,
+"zoom": 1
 },
 "palette": {
 "glow": "#f2fbff",
@@ -25086,6 +25272,7 @@
 "('fill', 'ex-mingap', '0.9')",
 {
 "E": {
+"closeGaps": true,
 "cm": 15,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -25232,7 +25419,8 @@
 "h": 76.2,
 "preset": "custom",
 "unit": "mm",
-"w": 210
+"w": 210,
+"zoom": 1
 },
 "palette": {
 "glow": "#f2fbff",
@@ -25309,6 +25497,7 @@
 "('fill', 'ex-minpiece', '3')",
 {
 "E": {
+"closeGaps": true,
 "cm": 15,
 "cutPreset": "vinyl",
 "cutStyle": "fill",
@@ -25455,7 +25644,8 @@
 "h": 76.2,
 "preset": "custom",
 "unit": "mm",
-"w": 210
+"w": 210,
+"zoom": 1
 },
 "palette": {
 "glow": "#f2fbff",
@@ -25532,6 +25722,7 @@
 "('select', 'ex-cutstyle', 'hairline')",
 {
 "E": {
+"closeGaps": true,
 "cm": 15,
 "cutPreset": "vinyl",
 "cutStyle": "hairline",
@@ -25678,7 +25869,8 @@
 "h": 76.2,
 "preset": "custom",
 "unit": "mm",
-"w": 210
+"w": 210,
+"zoom": 1
 },
 "palette": {
 "glow": "#f2fbff",
@@ -25755,6 +25947,7 @@
 "('select', 'ex-cutpreset', 'lply')",
 {
 "E": {
+"closeGaps": true,
 "cm": 15,
 "cutPreset": "lply",
 "cutStyle": "hairline",
@@ -25901,7 +26094,8 @@
 "h": 76.2,
 "preset": "custom",
 "unit": "mm",
-"w": 210
+"w": 210,
+"zoom": 1
 },
 "palette": {
 "glow": "#f2fbff",
@@ -25978,6 +26172,7 @@
 "('click', 'cut-collapse')",
 {
 "E": {
+"closeGaps": true,
 "cm": 15,
 "cutPreset": "lply",
 "cutStyle": "hairline",
@@ -26124,7 +26319,8 @@
 "h": 76.2,
 "preset": "custom",
 "unit": "mm",
-"w": 210
+"w": 210,
+"zoom": 1
 },
 "palette": {
 "glow": "#f2fbff",
@@ -26201,6 +26397,7 @@
 "('click', 'btn-zi')",
 {
 "E": {
+"closeGaps": true,
 "cm": 15,
 "cutPreset": "lply",
 "cutStyle": "hairline",
@@ -26347,7 +26544,8 @@
 "h": 76.2,
 "preset": "custom",
 "unit": "mm",
-"w": 210
+"w": 210,
+"zoom": 1
 },
 "palette": {
 "glow": "#f2fbff",
@@ -26424,6 +26622,7 @@
 "('click', 'btn-zi')",
 {
 "E": {
+"closeGaps": true,
 "cm": 15,
 "cutPreset": "lply",
 "cutStyle": "hairline",
@@ -26570,7 +26769,8 @@
 "h": 76.2,
 "preset": "custom",
 "unit": "mm",
-"w": 210
+"w": 210,
+"zoom": 1
 },
 "palette": {
 "glow": "#f2fbff",
@@ -26647,6 +26847,7 @@
 "('click', 'btn-zo')",
 {
 "E": {
+"closeGaps": true,
 "cm": 15,
 "cutPreset": "lply",
 "cutStyle": "hairline",
@@ -26793,7 +26994,8 @@
 "h": 76.2,
 "preset": "custom",
 "unit": "mm",
-"w": 210
+"w": 210,
+"zoom": 1
 },
 "palette": {
 "glow": "#f2fbff",
@@ -26870,6 +27072,7 @@
 "('wheel', None)",
 {
 "E": {
+"closeGaps": true,
 "cm": 15,
 "cutPreset": "lply",
 "cutStyle": "hairline",
@@ -27016,7 +27219,8 @@
 "h": 76.2,
 "preset": "custom",
 "unit": "mm",
-"w": 210
+"w": 210,
+"zoom": 1
 },
 "palette": {
 "glow": "#f2fbff",
@@ -27093,6 +27297,7 @@
 "('drag', None)",
 {
 "E": {
+"closeGaps": true,
 "cm": 15,
 "cutPreset": "lply",
 "cutStyle": "hairline",
@@ -27239,7 +27444,8 @@
 "h": 76.2,
 "preset": "custom",
 "unit": "mm",
-"w": 210
+"w": 210,
+"zoom": 1
 },
 "palette": {
 "glow": "#f2fbff",
@@ -27316,6 +27522,7 @@
 "('shiftdrag', None)",
 {
 "E": {
+"closeGaps": true,
 "cm": 15,
 "cutPreset": "lply",
 "cutStyle": "hairline",
@@ -27462,7 +27669,8 @@
 "h": 76.2,
 "preset": "custom",
 "unit": "mm",
-"w": 210
+"w": 210,
+"zoom": 1
 },
 "palette": {
 "glow": "#f2fbff",
@@ -27539,6 +27747,7 @@
 "('click', 'btn-zr')",
 {
 "E": {
+"closeGaps": true,
 "cm": 15,
 "cutPreset": "lply",
 "cutStyle": "hairline",
@@ -27685,7 +27894,8 @@
 "h": 76.2,
 "preset": "custom",
 "unit": "mm",
-"w": 210
+"w": 210,
+"zoom": 1
 },
 "palette": {
 "glow": "#f2fbff",
@@ -27762,6 +27972,7 @@
 "('resize', None)",
 {
 "E": {
+"closeGaps": true,
 "cm": 15,
 "cutPreset": "lply",
 "cutStyle": "hairline",
@@ -27908,7 +28119,8 @@
 "h": 76.2,
 "preset": "custom",
 "unit": "mm",
-"w": 210
+"w": 210,
+"zoom": 1
 },
 "palette": {
 "glow": "#f2fbff",

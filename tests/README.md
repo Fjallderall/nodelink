@@ -30,7 +30,7 @@ Playwright (Python) with Chrome. Each script takes the HTML file to test as its 
 | `lint.sh FILE` | ESLint (no-undef, no-unused-vars, no-unreachable, no-redeclare) on all scripts, concatenated in load order; reports file:line. Phase 28: 0 errors, 15 unused-variable warnings (WebCodecs names added to the browser globals). |
 | `loadcheck.js DIR` | Node + espree. Finds top-level code (and the functions it calls) that uses a name declared in a later script file, which would fail while loading. Must report 0. |
 
-The files in `reference/` were recorded at Phase 71 (frames), Phase 74 (baseline) and Phase 75 (events), 03-12-2026, with the session's Chrome; pixel hashes can differ on another browser or machine. Phase 83 re-recorded baseline (35 Layer 2 keys) and frames (the scenarios with a Layer 2) after Layer 2 strength became a group alpha; events unchanged. After a change that is meant to alter output, record them again.
+The files in `reference/` were recorded at Phase 71 (frames), Phase 74 (baseline) and Phase 75 (events), 03-12-2026, with the session's Chrome; pixel hashes can differ on another browser or machine. Phase 85 re-recorded events (it snapshots the state, which gained page.zoom and E.closeGaps; nothing else changed). Phase 83 re-recorded baseline (35 Layer 2 keys) and frames (the scenarios with a Layer 2) after Layer 2 strength became a group alpha; events unchanged. After a change that is meant to alter output, record them again.
 
 Compare two results:
 
