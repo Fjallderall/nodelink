@@ -1,7 +1,7 @@
 # Close narrow gaps (Phase 85). Usage: cutgaps.py /abs/path/index.html
 # On: a Spiderweb cut with Min gap 1 mm closes gaps (closedPx > 0). Off: closes none,
 # whatever Min gap says, and the value is kept. The checkbox follows E and disables the
-# Min gap field; the three cut fields have explaining tooltips.
+# Min gap field; the three cut fields have explaining tooltips (Min line, Min gap, Min hole).
 import sys
 from playwright.sync_api import sync_playwright
 ok = True

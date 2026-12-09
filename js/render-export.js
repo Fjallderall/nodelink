@@ -879,7 +879,7 @@ function cutFinish(P, T) {
 // Cleanup is "blobbing" when it adds more than this share of the drawn ink
 const BLOB_FRAC = 0.35, BLOB_TARGET = 0.15;
 
-// Largest Fill holes (mm², on a 0.5 step) that keeps the added ink under
+// Largest Min hole (mm², on a 0.5 step) that keeps the added ink under
 // BLOB_TARGET, from the sizes of the enclosed holes (no re-trace needed).
 function safeMinPiece(stats, pxPerMm) {
   if (!stats.holeSizes || !stats.inkPx) return null;
@@ -972,7 +972,7 @@ function cutSummary(r, legend = false) {
   const key = c => legend ? `<span class="key" style="background:${c}"></span>` : '';
   const clean = [];
   if (r.stats.closedPx) clean.push(`${key('#d6a848')}narrow gaps closed`);
-  if (r.stats.filled) clean.push(`${r.stats.closedPx ? '' : key('#d6a848')}${r.stats.filled} holes filled`);
+  if (r.stats.filled) clean.push(`${r.stats.closedPx ? '' : key('#d6a848')}${r.stats.filled} small hole${r.stats.filled === 1 ? '' : 's'} filled`);
   if (r.stats.removed) clean.push(`${key('#e14848')}${r.stats.removed} crumbs dropped`);
   if (clean.length) parts.push(clean.join(', '));
   return parts.join(' · ');
@@ -1009,7 +1009,7 @@ function exportCutSVG() {
     const sum = `${L.cmW.toFixed(1)}×${L.cmH.toFixed(1)} cm · ${cutSummary(r)}`;
     const warn = cutWarnings(r);
     if (warn.length) setStatus(`Cut SVG saved · ${sum}. Note: ${warn.join('; ')}.`, 14000);
-    else if (r.points > 60000) setStatus(`Cut SVG saved, very detailed (${sum}). Raise Fill holes or lower Density for less weeding.`, 12000);
+    else if (r.points > 60000) setStatus(`Cut SVG saved, very detailed (${sum}). Raise Min hole or lower Density for less weeding.`, 12000);
     else setStatus(`Cut SVG saved · ${sum}`, 10000);
   });
 }
@@ -1105,7 +1105,7 @@ function syncCutChip() {
     `<b>${r.L.cmW.toFixed(1)} × ${r.L.cmH.toFixed(1)} cm</b> · ${cutSummary(r, true)}${warn}`;
 }
 
-// One-click way out of a blob: lower Fill holes to the largest safe value;
+// One-click way out of a blob: lower Min hole to the largest safe value;
 // if closing gaps alone is over budget, halve Min gap too.
 function blobFix(r) {
   const st = r.stats;
@@ -1116,7 +1116,7 @@ function blobFix(r) {
   else if (patch.minGapMm !== undefined) patch.minPiece = Math.floor(E.minPiece / 2 * 2) / 2;
   if (!Object.keys(patch).length) return null;
   const desc = [];
-  if (patch.minPiece !== undefined) desc.push(`Fill holes ${E.minPiece} → ${patch.minPiece} mm²`);
+  if (patch.minPiece !== undefined) desc.push(`Min hole ${E.minPiece} → ${patch.minPiece} mm²`);
   if (patch.minGapMm !== undefined) desc.push(`Min gap ${E.minGapMm} → ${patch.minGapMm} mm`);
   return { patch, label: 'Ease cleanup: ' + desc.join(', '), title: 'Keeps the added ink near ' + Math.round(BLOB_TARGET * 100) + '% of the drawn lines' };
 }
