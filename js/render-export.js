@@ -846,7 +846,7 @@ function cutPrep(tracePx, wantDiff = false) {
   const CRUMB_MIN_MM = 0.5, CRUMB_K = 0.8;
   const dotMm = Math.max(CRUMB_MIN_MM, E.minMm) / 2;
   const clean = { gapPx: E.minPiece * pxPerMm * pxPerMm, speckPx: Math.PI * dotMm * dotMm * CRUMB_K * pxPerMm * pxPerMm,
-    gapClosePx: E.minGapMm * pxPerMm };
+    gapClosePx: (E.closeGaps === false ? 0 : E.minGapMm) * pxPerMm };
   const rgba = ec.getContext('2d').getImageData(0, 0, L.W, L.H).data;
   return { L, pxPerMm, lineMm, growPx, clean, wantDiff, rgba };
 }
@@ -1024,7 +1024,7 @@ const CUT = { on: false, key: null, res: null, path: null, diffImg: null, stale:
 const CUT_PREVIEW_PX = 2400;   // default exports trace at 2000, so the preview matches them exactly
 
 function cutKey() {
-  return JSON.stringify([getDesign(), E.minMm, E.minGapMm, E.minPiece, E.cutStyle, E.cm, E.dpi, E.frame,
+  return JSON.stringify([getDesign(), E.minMm, E.minGapMm, E.closeGaps, E.minPiece, E.cutStyle, E.cm, E.dpi, E.frame,
     E.frame === 'view' && !pageActive() ? [S.zoom, S.pan] : 0, frozenFrame() ? ANIM.time : 0]);
 }
 

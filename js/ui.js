@@ -806,6 +806,8 @@ function syncExportControls() {
   document.getElementById('ex-minmm').value = E.minMm;
   document.getElementById('ex-mingap').value = E.minGapMm;
   document.getElementById('ex-minpiece').value = E.minPiece;
+  document.getElementById('ex-closegaps').checked = E.closeGaps !== false;
+  document.getElementById('ex-mingap').disabled = E.closeGaps === false;
   document.getElementById('ex-cutstyle').value = E.cutStyle;
   const lv = loopSettings();
   document.getElementById('ex-loop-s').value = lv.secs;
@@ -819,7 +821,7 @@ function syncExportControls() {
   const pid = cutPresetId();
   document.getElementById('ex-cutpreset').value = pid;
   document.getElementById('ex-cut-sum').textContent = (pid === 'custom' ? 'Custom' : CUT_PRESETS[pid].label) +
-    ` · lines ≥ ${E.minMm} mm · gaps ≥ ${E.minGapMm} mm · ${E.cutStyle === 'hairline' ? 'hairline outlines' : 'filled shape'}`;
+    ` · lines ≥ ${E.minMm} mm · ${E.closeGaps === false ? 'gaps kept as drawn' : `gaps ≥ ${E.minGapMm} mm`} · ${E.cutStyle === 'hairline' ? 'hairline outlines' : 'filled shape'}`;
   updateExportReadout();
   syncCogCut();
   scheduleCut();
@@ -1485,6 +1487,7 @@ function bindExportControls() {
     el.addEventListener('input', () => { if (el.value !== '') { E[k] = clampNum(el.value, 0, max, def); scheduleCut(); } });
     el.addEventListener('change', () => { E[k] = clampNum(el.value, 0, max, def); syncExportControls(); });
   });
+  document.getElementById('ex-closegaps').addEventListener('change', e => { E.closeGaps = e.target.checked; syncExportControls(); });
   document.getElementById('cut-chip').addEventListener('click', e => {
     if (!e.target.closest('#btn-blob-fix') || !CUT.res) return;
     const fix = blobFix(CUT.res);
