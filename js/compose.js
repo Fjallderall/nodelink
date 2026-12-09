@@ -17,10 +17,18 @@ function pageMm() {
   return { w: P.w * k, h: P.h * k, bleed: P.bleed };
 }
 
+// World units per mm of the page. Page zoom (S.page.zoom) shows a smaller
+// part of the world on the same page: the whole design, border and line
+// weights included, comes out larger, as a picture would when enlarged.
+function pageK() {
+  const m = pageMm();
+  return PAGE_WORLD / ((S.page.zoom || 1) * Math.max(m.w, m.h));
+}
+
 // World-space rectangle of the page; withBleed adds the bleed margin
 function pageRect(withBleed) {
   const m = pageMm();
-  const k = PAGE_WORLD / Math.max(m.w, m.h);
+  const k = pageK();
   const b = withBleed ? m.bleed * k : 0;
   const w = m.w * k, h = m.h * k;
   return { x: -w / 2 - b, y: -h / 2 - b, w: w + 2 * b, h: h + 2 * b };

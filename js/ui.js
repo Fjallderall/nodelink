@@ -26,9 +26,8 @@ function selectNode(i) {
 // Display-space length in world units for a step in the current unit
 function nudgeWorld(v) {
   if (!pageActive()) return v;
-  const m = pageMm();
   const mm = S.page.unit === 'px' ? v * 25.4 / E.dpi : v;
-  return mm * PAGE_WORLD / Math.max(m.w, m.h);
+  return mm * pageK();
 }
 function nudgeNode(sx, sy, big) {
   const n = S.nodes[selNode];
@@ -486,6 +485,28 @@ function nudgeDesign(dx, dy) {
   syncComposition(); renderNodeDOM(); update();
 }
 
+// Page zoom that makes the whole design fill the page: the boundary with its
+// border, or with no boundary the nodes (and what is drawn round them). The page
+// is centred on the origin, so the largest distance from it sets the zoom.
+// Returns null when there is nothing to fit.
+function fitPageZoom() {
+  if (!pageActive()) return null;
+  let hx = 0, hy = 0;
+  if (S.boundary.shape !== 'none') {
+    const pad = borderLw() / 2;
+    boundaryPoly().forEach(p => { hx = Math.max(hx, Math.abs(p.x) + pad); hy = Math.max(hy, Math.abs(p.y) + pad); });
+  } else {
+    S.nodes.forEach(n => {
+      const p = dxf(n), r = 30 * (Number(n.size) || 1) * S.xf.scale;
+      hx = Math.max(hx, Math.abs(p.x) + r); hy = Math.max(hy, Math.abs(p.y) + r);
+    });
+  }
+  if (!(hx > 0 && hy > 0)) return null;
+  const m = pageMm(), k0 = PAGE_WORLD / Math.max(m.w, m.h);   // world per mm at zoom 1
+  const z = Math.min((m.w * k0 / 2) * 0.95 / hx, (m.h * k0 / 2) * 0.95 / hy);
+  return Math.max(0.1, Math.min(10, Math.round(z * 1000) / 1000));
+}
+
 // Reset view: centre on the origin, zoomed so the boundary fits
 function fitView() {
   ANIM.ambView = null;
@@ -760,6 +781,9 @@ function syncComposition() {
   $('pg-h').value = +S.page.h.toFixed(S.page.unit === 'px' ? 0 : 1);
   $('pg-bleed').value = S.page.bleed;
   $('pg-clip').checked = S.page.clip;
+  $('pg-zoom').value = Math.round((S.page.zoom || 1) * 100);
+  $('v-pg-zoom').textContent = Math.round((S.page.zoom || 1) * 100) + '%';
+  $('pg-zoom-reset').disabled = (S.page.zoom || 1) === 1;
   if (pageActive()) {
     const m = pageMm();
     const pw = Math.round(m.w / 25.4 * E.dpi), ph = Math.round(m.h / 25.4 * E.dpi);
@@ -1189,6 +1213,12 @@ function bindComposition() {
   }));
   changeCtl('pg-bleed', t => { S.page.bleed = clampNum(t.value, 0, 20, 0); });
   changeCtl('pg-clip', t => { S.page.clip = t.checked; });
+  liveSlider('pg-zoom', v => { S.page.zoom = v / 100; });
+  $('pg-fit').addEventListener('click', () => {
+    const z = fitPageZoom();
+    if (z) { S.page.zoom = z; syncComposition(); update(); commit(); }
+  });
+  $('pg-zoom-reset').addEventListener('click', () => { S.page.zoom = 1; syncComposition(); update(); commit(); });
   document.getElementById('nudge-mode').addEventListener('change', e => { nudgeMode = e.target.value === 'normal' ? 'normal' : 'fine'; syncNudge(); });
   $('pg-rotate').addEventListener('click', () => {
     const w = S.page.w;

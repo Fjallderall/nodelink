@@ -163,7 +163,7 @@ const S = {
   curved: true,                                     // spiderweb: curved silk on/off
   nodeMarks: true,                                  // false: the marks drawn on the nodes themselves are left out (NODE_MARK_MODES)
   curve: 60,                                        // spiderweb thread curvature 0–100
-  page: { preset: 'none', unit: 'mm', w: 63, h: 88, bleed: 0, clip: true },
+  page: { preset: 'none', unit: 'mm', w: 63, h: 88, bleed: 0, clip: true, zoom: 1 },
   sym: { n: 1, mirror: false },                     // n folds; mirror = kaleidoscope wedges (n=1 + mirror = left/right)
   layer: { mode: 'none', density: 4, weight: 0.6, strength: 60 },
   boundary: { shape: 'none', size: 300, border: 'single', outside: null, lw: null, color: null },   // outside: own colour outside the boundary ('#rrggbb'), null = the background; lw: border thickness (world units), null = follows Stroke weight; color: border colour ('#rrggbb'), null = the colour scheme's

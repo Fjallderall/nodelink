@@ -118,7 +118,8 @@ function applyDesign(d) {
     w: clampNum(pg.w, 1, 20000, 63),
     h: clampNum(pg.h, 1, 20000, 88),
     bleed: clampNum(pg.bleed, 0, 20, 0),
-    clip: pg.clip !== false
+    clip: pg.clip !== false,
+    zoom: clampNum(pg.zoom, 0.1, 10, 1)
   };
   const sym = d.sym || {}, lay = d.layer || {}, bnd = d.boundary || {};
   S.sym = { n: Math.round(clampNum(sym.n, 1, 12, 1)), mirror: !!sym.mirror };

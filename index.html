@@ -369,6 +369,12 @@
         <button id="pg-rotate" title="Swap portrait / landscape">⇄ Rotate</button>
         <div><label for="pg-bleed">Bleed (mm)</label><input type="number" class="field" id="pg-bleed" title="Extra margin round the page that the design runs into, so no edge shows after trimming" min="0" max="20" step="0.5"></div>
       </div>
+      <label for="pg-zoom">Zoom on page <span class="val" id="v-pg-zoom">100%</span></label>
+      <input type="range" id="pg-zoom" title="Enlarges or shrinks the whole design on the page: the border, the lines and the design together. Fit to page does it for you" min="10" max="1000" step="1" value="100">
+      <div class="xf-row">
+        <button id="pg-fit" title="Enlarge the whole design, border included, until it fills the page (with a small margin). With no boundary it fits the nodes">Fit to page</button>
+        <button id="pg-zoom-reset" title="Back to 100%">100%</button>
+      </div>
       <label class="check" title="Cut the design off at the page edge (bleed included). Off: the design can run past the page"><input type="checkbox" id="pg-clip"> Clip design to page</label>
       <div class="readout" id="pg-readout"></div>
     </div>
