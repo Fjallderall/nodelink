@@ -5,12 +5,66 @@
 // fitting nodes, and Move-design mode.
 let nodeEls = [];
 
+// ── NODE NUDGE ─────────────────────────────────────────────────────────────
+// Click a node to select it; the arrow keys then move it by a small step
+// (Shift: a bigger one). Steps are in the page's unit (mm or px), or in
+// design units with no page. Layout tab, under Position: Fine or Normal.
+let selNode = -1;
+let nudgeMode = 'fine';
+const NUDGE_STEPS = {
+  mm: { fine: [0.1, 1], normal: [1, 5] },
+  px: { fine: [1, 10], normal: [5, 25] },
+  u: { fine: [0.1, 1], normal: [1, 5] }
+};
+function nudgeUnit() { return pageActive() ? S.page.unit : 'u'; }
+function selectNode(i) {
+  if (selNode === i) return;
+  selNode = i;
+  nodeEls.forEach((el, k) => el.classList.toggle('selected', k === i));
+  syncNudge();
+}
+// Display-space length in world units for a step in the current unit
+function nudgeWorld(v) {
+  if (!pageActive()) return v;
+  const m = pageMm();
+  const mm = S.page.unit === 'px' ? v * 25.4 / E.dpi : v;
+  return mm * PAGE_WORLD / Math.max(m.w, m.h);
+}
+function nudgeNode(sx, sy, big) {
+  const n = S.nodes[selNode];
+  if (!n) return;
+  const st = NUDGE_STEPS[nudgeUnit()][nudgeMode][big ? 1 : 0];
+  const d = nudgeWorld(st);
+  const p = dxf(n);                            // move on screen, whatever the design scale or rotation
+  const q = ixf({ x: p.x + sx * d, y: p.y + sy * d });
+  n.x = Math.max(-NODE_MAX, Math.min(NODE_MAX, q.x));
+  n.y = Math.max(-NODE_MAX, Math.min(NODE_MAX, q.y));
+  if (ANIM.playing) ANIM.dw[selNode] = 0;
+  syncNudge(); renderNodeDOM(); update();
+}
+function nudgeNum(v) { return String(Math.round(v * 10) / 10).replace('-', '\u2212'); }
+function syncNudge() {
+  const sel = document.getElementById('nudge-mode');
+  if (!sel) return;
+  const u = nudgeUnit(), lab = u === 'u' ? 'units' : u, T = NUDGE_STEPS[u];
+  sel.options[0].textContent = `Fine · ${T.fine[0]} ${lab}, Shift ${T.fine[1]} ${lab}`;
+  sel.options[1].textContent = `Normal · ${T.normal[0]} ${lab}, Shift ${T.normal[1]} ${lab}`;
+  sel.value = nudgeMode;
+  const ro = document.getElementById('nudge-sel');
+  const n = S.nodes[selNode];
+  if (!n) { ro.textContent = 'Click a node, then use the arrow keys.'; return; }
+  const p = dxf(n), k = nudgeWorld(1);
+  ro.textContent = `Node ${selNode + 1} · x ${nudgeNum(p.x / k)}, y ${nudgeNum(p.y / k)} ${lab} from the centre`;
+}
+
 function renderNodeDOM(pos = null) {
   if (!S.showNodes) {
     nodeLayer.innerHTML = '';
     nodeEls = [];
+    selectNode(-1);
     return;
   }
+  if (selNode >= S.nodes.length) selectNode(-1);
 
   while (nodeEls.length < S.nodes.length) {
     const idx = nodeEls.length;
@@ -19,12 +73,14 @@ function renderNodeDOM(pos = null) {
     el.addEventListener('mousedown', e => {
       e.stopPropagation();
       S.draggingNode = idx;
+      selectNode(idx);
       el.classList.add('dragging');
     });
     el.addEventListener('touchstart', e => {
       e.stopPropagation();
       e.preventDefault();
       S.draggingNode = idx;
+      selectNode(idx);
       el.classList.add('dragging');
     }, { passive: false });
     nodeLayer.appendChild(el);
@@ -41,8 +97,9 @@ function renderNodeDOM(pos = null) {
     const el = nodeEls[idx];
     el.textContent = S.showNumbers ? node.glyph : '';
     el.classList.toggle('plain', !S.showNumbers);
-    el.title = `Node ${idx + 1}: drag to move it`;
+    el.title = `Node ${idx + 1}: drag to move it, or select it and use the arrow keys`;
     el.classList.toggle('dragging', S.draggingNode === idx);
+    el.classList.toggle('selected', selNode === idx);
     const p = dxf((pos && pos[idx]) || node);
     el.style.left = `${(p.x * S.zoom + CC / 2 + S.pan.x) * scale}px`;
     el.style.top = `${(p.y * S.zoom + CC / 2 + S.pan.y) * scale}px`;
@@ -694,6 +751,7 @@ function syncComposition() {
   $('xf-centre').disabled = !(S.xf.x || S.xf.y);
   $('xf-fit').disabled = !fitRegionPoly();
   $('v-xf-pos').textContent = (S.xf.x || S.xf.y) ? `${Math.round(S.xf.x)}, ${Math.round(S.xf.y)}` : 'centre';
+  syncNudge();
 
   $('pg-preset').value = S.page.preset;
   $('pg-sub').classList.toggle('hidden', !pageActive());
@@ -906,6 +964,12 @@ function setupShell() {
     if (k === 'a') { e.preventDefault(); $(e.shiftKey ? 'tb-anim-reset' : 'tb-anim').click(); return; }
     if (k === 'm') { e.preventDefault(); setMoveDesign(!S.moveDesign); return; }
     if (k === '\\') { e.preventDefault(); $('tb-menu').click(); return; }
+    if (selNode >= 0 && S.showNodes && k.startsWith('arrow') && tag !== 'input') {
+      e.preventDefault();
+      nudgeNode(k === 'arrowleft' ? -1 : k === 'arrowright' ? 1 : 0, k === 'arrowup' ? -1 : k === 'arrowdown' ? 1 : 0, e.shiftKey);
+      clearTimeout(nudgeNode.t); nudgeNode.t = setTimeout(commit, 400);
+      return;
+    }
     if (S.moveDesign && k.startsWith('arrow') && tag !== 'input') {
       e.preventDefault();
       const d = e.shiftKey ? 10 : 1;
@@ -1125,6 +1189,7 @@ function bindComposition() {
   }));
   changeCtl('pg-bleed', t => { S.page.bleed = clampNum(t.value, 0, 20, 0); });
   changeCtl('pg-clip', t => { S.page.clip = t.checked; });
+  document.getElementById('nudge-mode').addEventListener('change', e => { nudgeMode = e.target.value === 'normal' ? 'normal' : 'fine'; syncNudge(); });
   $('pg-rotate').addEventListener('click', () => {
     const w = S.page.w;
     S.page.w = S.page.h;
@@ -1475,10 +1540,12 @@ function bindCanvasPointer() {
     update();
   }
 
+  let bgMoved = false;
   window.addEventListener('mousemove', e => {
     if (S.draggingNode !== null) {
       moveNodeTo(e.clientX, e.clientY);
     } else if (S.isPanning) {
+      if (e.movementX || e.movementY) bgMoved = true;
       const scale = canvas.getBoundingClientRect().width / CC;
       if (S.movingDesign) nudgeDesign(e.movementX / scale / S.zoom, e.movementY / scale / S.zoom);
       else { S.pan.x += e.movementX / scale; S.pan.y += e.movementY / scale; update(); }
@@ -1491,6 +1558,7 @@ function bindCanvasPointer() {
       moveNodeTo(e.touches[0].clientX, e.touches[0].clientY);
     } else if (S.isPanning && e.touches.length === 1 && lastTouch) {
       e.preventDefault();
+      bgMoved = true;
       const scale = canvas.getBoundingClientRect().width / CC;
       const dx = (e.touches[0].clientX - lastTouch.x) / scale, dy = (e.touches[0].clientY - lastTouch.y) / scale;
       if (S.movingDesign) nudgeDesign(dx / S.zoom, dy / S.zoom);
@@ -1507,6 +1575,8 @@ function bindCanvasPointer() {
 
   const endInteraction = () => {
     const wasDragging = S.draggingNode !== null || (S.isPanning && S.movingDesign);
+    if (S.isPanning && !bgMoved) selectNode(-1);       // a plain click on the background
+    bgMoved = false;
     S.draggingNode = null;
     S.isPanning = false;
     S.movingDesign = false;

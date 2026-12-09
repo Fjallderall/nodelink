@@ -421,13 +421,19 @@
       <label for="xf-rot">Design rotation <span class="val" id="v-xf-rot">0°</span></label>
       <input type="range" id="xf-rot" title="Turns the design inside the boundary or page; the border stays put" min="-180" max="180" step="1" value="0">
       <div class="xf-pos">Position <span class="val" id="v-xf-pos">centre</span></div>
+      <label for="nudge-mode">Nudge step</label>
+      <select id="nudge-mode" title="How far the arrow keys move a selected node (click a node to select it). Hold Shift for the bigger step. Steps are in the page's unit, in design units with no page">
+        <option value="fine">Fine</option>
+        <option value="normal">Normal</option>
+      </select>
+      <div class="readout" id="nudge-sel"></div>
       <div class="xf-row">
         <button id="xf-move" class="toggle" aria-pressed="false" title="Drag the background to move the design instead of the view (M; or Shift+drag)">Move design</button>
         <button id="xf-centre" title="Put the design back in the centre">Centre</button>
       </div>
       <button id="xf-reset" title="Back to the centre, 100% and 0°">Reset position, scale and rotation</button>
       <button id="xf-fit" title="Pull nodes back inside the boundary (or the clipped page), with what is drawn round them (Arcane circles, Microscope cells, Chaosgate glyphs), moving them as little as possible. The button says how many nodes are cut off now (not while animating or paused)">Fit nodes inside</button>
-      <div class="note">Moves, enlarges and turns the design inside the boundary or page; the border stays put. Arrow keys nudge while Move design is on (Shift: 10×).</div>
+      <div class="note">Moves, enlarges and turns the design inside the boundary or page; the border stays put. Arrow keys move the selected node (click a node; Shift: bigger step), or the design while Move design is on and no node is selected (Shift: 10×).</div>
     </div>
 
     <div class="cg">

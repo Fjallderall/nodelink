@@ -130,6 +130,7 @@ canvas { display: block; }
 .node-el.plain { width: 14px; height: 14px; background: rgba(16, 17, 18, 0.6); }
 .node-el.plain::after { content: ''; position: absolute; inset: -9px; border-radius: 50%; }
 .node-el.dragging { border-color: var(--guide); background: var(--guide); color: #06121f; }
+.node-el.selected { border-color: var(--guide); box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.25), 0 1px 4px rgba(0, 0, 0, 0.5); }
 
 .zoom-ctrl { position: absolute; bottom: 16px; right: 16px; display: flex; gap: 6px; }
 .zbtn {
