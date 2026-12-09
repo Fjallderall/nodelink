@@ -36,6 +36,9 @@ SCEN = {
     'fade-3s': "S.mode='constellation'; E.loopFade=3; Object.assign(ANIM.opts,{twinkle:true,drift:true});",
     # Cogs with an escapement (Phase 70): the ticking train and balance through the seam
     'cogs-esc': "S.mode='cogs'; S.cogs=sanCogs({spare:60,style:'flat',set:'brass',depth:true,escape:true}); Object.assign(ANIM.opts,{draw:false,drift:false,rings:true});",
+    # Radar sweep (Phase 88): always whole turns per loop; with Activity 0 and no crossfade the seam must be an ordinary step, the busy scope leans on the crossfade
+    'radar-sweep': "S.mode='radar'; S.radar.activity=0; E.loopFade=0; Object.assign(ANIM.opts,{draw:false,drift:false,radar:true});",
+    'radar-busy': "S.mode='radar'; S.radar.activity=70; Object.assign(ANIM.opts,{draw:false,drift:false,radar:true});",
     'oil-fuse': "S.mode='oil'; Object.assign(ANIM.opts,{fuse:true,fuSpd:1.3,drift:true});",
 }
 SECS = {'spin6': 15}   # Spin nudged to 1/6 turn (−17%), Colour cycle exactly one turn

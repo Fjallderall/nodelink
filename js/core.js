@@ -24,7 +24,7 @@
    compose.js         PAGE FORMAT · COMPOSITION · DRAW (Drift warp, Item
                       cache, Symmetric replay, The whole design)
    anim-effects.js    Falling petals · Current · Twinkle · Sunlight · Life ·
-                      Strikes · Blink lids
+                      Strikes · Radar · Blink lids
    ripples.js         RIPPLES (Water Circles traced again per frame: steady
                       rings, drips, rain)
    palette.js         PALETTE

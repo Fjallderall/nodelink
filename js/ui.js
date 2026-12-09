@@ -578,6 +578,7 @@ function syncVals() {
   document.getElementById('cogs-set-row').classList.toggle('hidden', sanCogs(lget('cogs')).style !== 'flat');
   document.getElementById('cogs-depth').closest('label').classList.toggle('hidden', EDIT_L === 2);   // main design only
   document.getElementById('cogs-beat-row').classList.toggle('hidden', !sanCogs(lget('cogs')).escape);
+  document.getElementById('v-radar-activity').textContent = sanRadar(lget('radar')).activity;
   document.getElementById('v-oil-merge').textContent = sanOil(lget('oil')).merge;
   document.getElementById('v-water-spacing').textContent = sanWater(lget('water')).spacing;
   document.getElementById('v-water-drops').textContent = sanWater(lget('water')).drops;
@@ -704,6 +705,7 @@ function syncControls() {
   document.getElementById('tiling-alt').checked = ti.alt;
   document.getElementById('tiling-set').value = ti.set;
   document.getElementById('radar-labels').checked = sanRadar(lget('radar')).labels;
+  document.getElementById('radar-activity').value = sanRadar(lget('radar')).activity;
   const oo = sanOil(lget('oil'));
   document.getElementById('oil-merge').value = oo.merge;
   document.getElementById('oil-rings').checked = oo.rings;
@@ -875,7 +877,7 @@ function updateExportReadout() {
 // ── SHELL: tabs, toolbar, export drawer, shortcuts ─────────────────────────
 // Layout state of the page itself (tab, drawer, folded menu), saved in LS_UI.
 const LS_UI = 'nodelink.ui';
-const APP_VERSION = 'Phase 71 (03-12-2026)';   // shown in About; update with every published phase
+const APP_VERSION = 'Phase 88 (09-12-2026)';   // shown in About; update with every published phase
 // About or the loop video's progress is open: no shortcuts
 function modalOpen() { return document.getElementById('about').open || document.getElementById('loop-dlg').open; }
 function setTab(name) {
@@ -1305,6 +1307,7 @@ function bindModeOptions() {
   });
   optCtl('tiling-set', 'tiling', 'set', 'sel');
   optCtl('radar-labels', 'radar', 'labels', 'check');
+  optCtl('radar-activity', 'radar', 'activity', 'num');
   optCtl('oil-merge', 'oil', 'merge', 'num');
   optCtl('oil-rings', 'oil', 'rings', 'check');
   optCtl('cogs-spare', 'cogs', 'spare', 'num');

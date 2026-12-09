@@ -2,7 +2,9 @@
 // A round radar scope (range rings, bearing ticks and readouts, crosshair,
 // centre mark) with the nodes as fixed contacts: a marker, a designation
 // (F-01 …) and a bearing / range readout. Static part only; the moving parts
-// (sweep, traffic, tails, interference, alerts) are per-frame effects.
+// (sweep, traffic, tails, interference, alerts) are the per-frame effect Radar
+// (anim-effects.js), which reads what renderRadar marks (Rec.markRadar).
+// S.radar.activity (0–100) sets how busy the scope is while it plays.
 // Used by: RENDERERS. Reads fillRegion / pageRect to size the scope.
 
 const RADAR_COL = '#6dffa8';             // phosphor green (the palette maps it)
@@ -10,7 +12,7 @@ const RADAR_RANGE = 25;                  // the scope's rim reads this range in 
 
 function sanRadar(v) {
   v = v || {};
-  return { labels: v.labels !== false };
+  return { labels: v.labels !== false, activity: v.activity === undefined ? 50 : Math.round(clampNum(v.activity, 0, 100, 50)) };
 }
 
 // The scope's centre and radius in design space: the boundary when there is
@@ -73,6 +75,7 @@ function renderRadar(c, nodes, density, sigma, weight, seed) {
   c.beginPath(); c.arc(cx, cy, R * 0.03, 0, TAU); c.stroke();
   c.beginPath(); c.arc(cx, cy, R * 0.01, 0, TAU); c.fill();
   // fixed contacts
+  const marks = [];
   nodes.forEach((n, i) => {
     const s = Math.max(weight * 3.2 * (n.size || 1) * Math.sqrt(n.w || 1), R * 0.014), shape = i % 4;
     c.globalAlpha = 1; c.lineWidth = weight * 1.2;
@@ -83,6 +86,7 @@ function renderRadar(c, nodes, density, sigma, weight, seed) {
     else c.arc(n.x, n.y, s * 0.85, 0, TAU);
     c.stroke();
     c.beginPath(); c.arc(n.x, n.y, Math.max(weight * 0.9, s * 0.2), 0, TAU); c.fill();
+    marks.push({ x: n.x, y: n.y, s });
     if (!o.labels) return;
     const rd = radarReadout(g, n.x, n.y), fs = R * 0.032, left = n.x > cx + R * 0.45;
     c.font = `${fs.toFixed(2)}px monospace`; c.textAlign = left ? 'right' : 'left'; c.textBaseline = 'middle';
@@ -91,4 +95,5 @@ function renderRadar(c, nodes, density, sigma, weight, seed) {
     c.globalAlpha = 0.7; c.fillText(`${String(rd.bearing).padStart(3, '0')}° ${rd.range.toFixed(1)}`, tx, n.y + fs * 0.7);
   });
   c.globalAlpha = 1;
+  if (c.markRadar) c.markRadar({ cx, cy, R, w: weight, labels: o.labels, act: o.activity, seed, nodes: marks });
 }

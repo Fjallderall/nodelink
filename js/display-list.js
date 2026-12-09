@@ -30,6 +30,9 @@ Rec.prototype.markEye = function (e) { (this.ops.eyes || (this.ops.eyes = [])).p
 // w, id, a, b }], branches: [{ pts, w, id, pid, depth }] }; pid < 0 = grown off
 // node -1 - pid. No R() draws.
 Rec.prototype.markBolts = function (L) { this.ops.light = L; };
+// Radar marks its scope (Radar effect): ops.radar = { cx, cy, R, w, labels, act,
+// seed, nodes: [{ x, y, s }] }. No R() draws.
+Rec.prototype.markRadar = function (G) { this.ops.radar = G; };
 Rec.prototype.markStar = function (st) { st.k = this.ops.length / 3; (this.ops.stars || (this.ops.stars = [])).push(st); };
 // Cathedral Glass and Stained Glass mark their pieces (Sunlight): ops.panes of
 // { pts, col, lw, lead, light } (Cathedral: redrawn brighter) or { pts, glow, lw,

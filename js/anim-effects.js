@@ -851,3 +851,154 @@ function drawLid(c, e, k, a, look = null, axis = null, erase = false) {
   if (k < 0.97) { c.beginPath(); for (let i = 0; i <= N; i++) { const th = Math.PI * i / N, qx = ex + Math.cos(th) * R, qy = ey + Math.sin(th) * lo; i ? c.lineTo(qx, qy) : c.moveTo(qx, qy); } c.strokeStyle = e.dim; c.lineWidth = e.lw2; c.stroke(); }
   c.restore();
 }
+
+// ── Radar ──
+// Radar (Radar Scope): a sweep arm turns once per RADAR_PERIOD s (a loop video
+// makes it whole turns: ANIM.rdPeriod), with an afterglow wedge behind it. The
+// nodes stay fixed contacts and ring when the arm passes. Generated traffic
+// (S.radar.activity, 0–100, sets how many contacts, how fast they cross, how
+// much interference and how often an alert fires; 0 = none of it): every
+// contact follows one straight track per cycle (hashes of seed, contact and
+// cycle: no R() draws, so a design reproduces), is shown where the arm last
+// passed it and fades with the angle since, with a few older positions as a
+// tail and a short heading vector. Busier scopes add ghosts (a weaker echo
+// further out), speckle behind the arm, bursts of noise in one sector, and
+// alerts (a node or a contact is ringed and bracketed for a few seconds).
+// Bearings run north up, clockwise, as in the static scope. Drawn on top every frame.
+const RADAR_MODES = ['radar'];
+const RADAR_PERIOD = 6, RADAR_GLOW = 1.1, RADAR_DECAY = 2.4, RADAR_MAXC = 16, RADAR_TAIL = 3, RADAR_ALERT_S = 5;
+const RADAR_BEAM = '#d8ffe8', RADAR_BLIP = '#6dffa8', RADAR_WARN = '#ffd166';
+const RD_TAU = Math.PI * 2;
+const rdMod = (v, m) => ((v % m) + m) % m;
+const rdBearing = (G, x, y) => rdMod(Math.atan2(x - G.cx, -(y - G.cy)), RD_TAU);
+// Where generated contact i is at time tt: its track in cycle k (u: 0 at the start, 1 at the end)
+function radarContactAt(G, i, tt, act) {
+  const H = (k, j) => twHash(G.seed * 977 + i * 13.7 + k * 5.31 + j * 1.913 + 0.37);
+  const Lf = (26 + 18 * H(0, 10)) / (0.5 + act / 100), q = (tt + H(0, 11) * Lf) / Lf, k = Math.floor(q), u = q - k;
+  const aA = H(k, 2) * RD_TAU, rA = G.R * (0.14 + 0.8 * H(k, 1)), len = G.R * (0.25 + 0.5 * H(k, 3)), dir = H(k, 4) * RD_TAU;
+  const ax = G.cx + Math.sin(aA) * rA, ay = G.cy - Math.cos(aA) * rA;
+  let dx = Math.sin(dir), dy = -Math.cos(dir), l = len;
+  const inside = () => Math.hypot(ax + dx * l - G.cx, ay + dy * l - G.cy) <= G.R * 0.95;
+  if (!inside()) { dx = -dx; dy = -dy; if (!inside()) l = 0; }
+  return { x: ax + dx * l * u, y: ay + dy * l * u, dx, dy, k, u, env: Math.min(1, u / 0.06, (1 - u) / 0.06), h: H };
+}
+// Contact i as the scope shows it at time t: its position when the arm last passed it
+function radarBlip(G, i, t, P, act) {
+  const A = rdMod(RD_TAU * t / P, RD_TAU);
+  let tp = t, p;
+  for (let it = 0; it < 3; it++) { p = radarContactAt(G, i, tp, act); tp = t - rdMod(A - rdBearing(G, p.x, p.y), RD_TAU) * P / RD_TAU; }
+  p = radarContactAt(G, i, tp, act);
+  const th = rdBearing(G, p.x, p.y), d = rdMod(A - th, RD_TAU), dist = Math.hypot(p.x - G.cx, p.y - G.cy);
+  const tail = [];
+  for (let j = 1; j <= RADAR_TAIL; j++) { const q = radarContactAt(G, i, tp - j * P, act); if (q.k === p.k) tail.push({ x: q.x, y: q.y }); else break; }
+  const ghost = act >= 40 && p.h(p.k, 20) < 0.3 ? { x: G.cx + Math.sin(th) * Math.min(G.R * 0.96, dist * 1.4), y: G.cy - Math.cos(th) * Math.min(G.R * 0.96, dist * 1.4) } : null;
+  return { i, x: p.x, y: p.y, dx: p.dx, dy: p.dy, b: Math.exp(-d / RADAR_DECAY) * p.env, tail, ghost,
+    id: 'C-' + String(100 + (i * 37 + p.k * 11) % 900), brg: Math.round(th * 180 / Math.PI) % 360, rng: dist / G.R * RADAR_RANGE };
+}
+// This frame: { A (arm, rad from north), pings, blips, speckle, alerts, n }
+function radarFrame(ops, t, P = RADAR_PERIOD) {
+  const G = ops.radar;
+  if (!G) return null;
+  const act = G.act, A = rdMod(RD_TAU * t / P, RD_TAU), n = Math.round(RADAR_MAXC * act / 100);
+  const pings = G.nodes.map(nd => ({ ...nd, b: Math.exp(-rdMod(A - rdBearing(G, nd.x, nd.y), RD_TAU) / (RADAR_DECAY * 0.5)) }));
+  const blips = [];
+  for (let i = 0; i < n; i++) blips.push(radarBlip(G, i, t, P, act));
+  // speckle behind the arm, flickering ten times a second; a burst of noise in one sector now and then
+  const speckle = [], ks = Math.floor(t * 10), hs = (j, s) => twHash(G.seed * 131 + ks * 7.1 + j * 3.3 + s);
+  const m = Math.round(70 * (act / 100) ** 1.5);
+  for (let j = 0; j < m; j++) {
+    const h = hs(j, 0), th = A - RADAR_GLOW * h * h, rr = G.R * (0.08 + 0.9 * hs(j, 1));
+    speckle.push({ x: G.cx + Math.sin(th) * rr, y: G.cy - Math.cos(th) * rr, a: 0.6 * (1 - h) });
+  }
+  if (act >= 20) {
+    const BS = 11 / (0.3 + act / 60), kb = Math.floor(t / BS), ub = t - kb * BS, hb = j => twHash(G.seed * 53 + kb * 9.7 + j * 2.3);
+    if (hb(0) < 0.5 && ub < 0.8) {
+      const th0 = hb(1) * RD_TAU;
+      for (let j = 0; j < 40; j++) {
+        const th = th0 + (hs(j, 5) - 0.5) * 0.25, rr = G.R * (0.1 + 0.85 * hs(j, 6));
+        speckle.push({ x: G.cx + Math.sin(th) * rr, y: G.cy - Math.cos(th) * rr, a: 0.45 });
+      }
+    }
+  }
+  // alerts: one slot after another, a target chosen among the nodes and the contacts
+  const alerts = [];
+  if (act > 0) {
+    const AL = 10 / (act / 50), ka = Math.floor(t / AL), ua = t - ka * AL, ha = j => twHash(G.seed * 71 + ka * 11.3 + j * 1.7);
+    const dur = Math.min(RADAR_ALERT_S, AL * 0.7), cnt = G.nodes.length + n;
+    if (ha(1) < 0.7 && ua < dur && cnt) {
+      const k = Math.floor(ha(2) * cnt) % cnt;
+      if (k < G.nodes.length) alerts.push({ x: G.nodes[k].x, y: G.nodes[k].y, s: G.nodes[k].s, u: ua, id: 'F-' + String(k + 1).padStart(2, '0') });
+      else { const b = blips[k - G.nodes.length]; b.b = Math.max(b.b, 0.6); alerts.push({ x: b.x, y: b.y, s: G.R * 0.02, u: ua, id: b.id }); }
+    }
+  }
+  return { A, pings, blips, speckle, alerts, n };
+}
+function drawRadarFx(x, G, R2, a, lwMul) {
+  const { cx, cy, R, w } = G, lw = w * lwMul, fs = R * 0.028, cv = th => th - Math.PI / 2;
+  x.save();
+  x.lineCap = 'round'; x.lineJoin = 'round';
+  // afterglow: slices of a wedge behind the arm, fading with the angle
+  x.fillStyle = RADAR_BLIP;
+  const K = 36;
+  for (let s = 0; s < K; s++) {
+    x.globalAlpha = 0.2 * a * (1 - s / K) ** 2;
+    x.beginPath(); x.moveTo(cx, cy);
+    x.arc(cx, cy, R, cv(R2.A - RADAR_GLOW * (s + 1) / K) - 0.004, cv(R2.A - RADAR_GLOW * s / K));
+    x.closePath(); x.fill();
+  }
+  // speckle
+  R2.speckle.forEach(p => { x.globalAlpha = p.a * a; x.fillRect(p.x - lw * 0.4, p.y - lw * 0.4, lw * 0.8, lw * 0.8); });
+  // contacts: tail, heading, ghost, marker, label
+  x.font = `${fs.toFixed(2)}px monospace`; x.textAlign = 'left'; x.textBaseline = 'middle';
+  R2.blips.forEach(b => {
+    if (b.b < 0.03) return;
+    x.fillStyle = RADAR_BLIP; x.strokeStyle = RADAR_BLIP;
+    b.tail.forEach((q, j) => { x.globalAlpha = a * (0.5 / (j + 1)) * (0.35 + 0.65 * b.b); x.beginPath(); x.arc(q.x, q.y, lw * 0.7, 0, RD_TAU); x.fill(); });
+    x.globalAlpha = a * b.b * 0.8; x.lineWidth = lw * 0.9;
+    x.beginPath(); x.moveTo(b.x, b.y); x.lineTo(b.x + b.dx * R * 0.06, b.y + b.dy * R * 0.06); x.stroke();
+    if (b.ghost) { x.globalAlpha = a * b.b * 0.3; x.lineWidth = lw * 0.8; x.beginPath(); x.arc(b.ghost.x, b.ghost.y, R * 0.012, 0, RD_TAU); x.stroke(); }
+    x.globalAlpha = a * b.b; x.beginPath(); x.arc(b.x, b.y, R * 0.009, 0, RD_TAU); x.fill();
+    x.globalAlpha = a * b.b * 0.6; x.lineWidth = lw; x.beginPath(); x.arc(b.x, b.y, R * 0.017, 0, RD_TAU); x.stroke();
+    if (G.labels && b.b > 0.25) {
+      const left = b.x > cx + R * 0.45, tx = b.x + (left ? -1 : 1) * R * 0.03;
+      x.textAlign = left ? 'right' : 'left';
+      x.globalAlpha = a * b.b * 0.9; x.fillText(b.id, tx, b.y - fs * 0.6);
+      x.globalAlpha = a * b.b * 0.65; x.fillText(`${String(b.brg).padStart(3, '0')}° ${b.rng.toFixed(1)}`, tx, b.y + fs * 0.7);
+    }
+  });
+  // the nodes ring when the arm passes
+  x.strokeStyle = RADAR_BEAM;
+  R2.pings.forEach(p => {
+    if (p.b < 0.04) return;
+    x.globalAlpha = a * 0.8 * p.b; x.lineWidth = lw;
+    x.beginPath(); x.arc(p.x, p.y, p.s * (1.5 + 0.9 * (1 - p.b)), 0, RD_TAU); x.stroke();
+  });
+  // the arm
+  x.globalAlpha = a * 0.95; x.lineWidth = lw * 1.6;
+  x.beginPath(); x.moveTo(cx, cy); x.lineTo(cx + Math.sin(R2.A) * R, cy - Math.cos(R2.A) * R); x.stroke();
+  // alerts: two spreading rings and blinking brackets
+  x.strokeStyle = RADAR_WARN; x.fillStyle = RADAR_WARN;
+  R2.alerts.forEach(al => {
+    const r0 = Math.max(al.s * 1.8, R * 0.03);
+    for (let j = 0; j < 2; j++) {
+      const f = (al.u * 0.8 + j * 0.5) % 1;
+      x.globalAlpha = a * 0.8 * (1 - f); x.lineWidth = lw;
+      x.beginPath(); x.arc(al.x, al.y, r0 + f * R * 0.08, 0, RD_TAU); x.stroke();
+    }
+    if (Math.floor(al.u * 4) % 2 === 0) {
+      const q = r0 * 1.2, e = q * 0.5;
+      x.globalAlpha = a; x.lineWidth = lw * 1.2; x.beginPath();
+      [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([sx, sy]) => {
+        x.moveTo(al.x + sx * q, al.y + sy * (q - e)); x.lineTo(al.x + sx * q, al.y + sy * q); x.lineTo(al.x + sx * (q - e), al.y + sy * q);
+      });
+      x.stroke();
+    }
+    if (G.labels) { x.textAlign = 'center'; x.globalAlpha = a; x.fillText('ALERT ' + al.id, al.x, al.y - r0 * 1.6 - fs * 0.5); }
+  });
+  // edge readout: the arm's bearing, tracks and alerts
+  if (G.labels) {
+    x.fillStyle = RADAR_BEAM; x.textAlign = 'center'; x.globalAlpha = a * 0.6;
+    x.fillText(`BRG ${String(Math.round(R2.A * 180 / Math.PI) % 360).padStart(3, '0')}  TRK ${String(R2.blips.filter(b => b.b > 0.05).length + G.nodes.length).padStart(2, '0')}  ALR ${R2.alerts.length}`, cx, cy + R * 0.62);
+  }
+  x.restore();
+}

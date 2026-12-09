@@ -21,6 +21,8 @@
 // Size: Full HD or 4K, landscape, portrait or square (Shape), or this screen as it is; with a Page
 // layout the page's shape at the same pixel budget (loopSize). The view is whole and centred in all of them.
 // Background: the design's own, or pure black for a projector (loopBlack).
+// Radar's sweep (6 s a turn) is always made whole turns per loop (ANIM.rdPeriod);
+// its generated traffic moves on and relies on the seam crossfade like Drift.
 // Turning rings take 17–74 s a turn, too slow to nudge like Spin: with
 // "whole turns" (E.loopRings) every ring turns at least once per loop, at the
 // whole number of turns nearest its own pace (ringSpeed, ANIM.ringLoop).
@@ -100,6 +102,10 @@ function loopNudge(amount, period) {
 // Whether Turning rings plays on either layer
 function ringsPlay(modes = TURN_MODES) {
   return (ANIM.opts.rings && modeOn(modes, 0)) || (animO2().rings && modeOn(modes, 1));
+}
+// Whether Radar's sweep plays on either layer
+function radarPlay() {
+  return (ANIM.opts.radar && modeOn(RADAR_MODES, 0)) || (animO2().radar && modeOn(RADAR_MODES, 1));
 }
 // The first encoder this browser has for the size: H.264 High at the lowest
 // level that fits (Main as a second try), else VP9. null: no video here.
@@ -295,6 +301,8 @@ async function exportLoopVideo() {
   if (o.hue) ANIM.hueK = loopNudge(set.secs * o.speed * HUE_RATE, 360);
   // Whole ring turns: dur is the animation time one loop covers
   if (ringsPlay()) ANIM.ringLoop = { dur: set.secs * o.speed, turns: new Map(), whole: set.rings };
+  // Radar's sweep always makes whole turns per loop: its period is the loop split evenly (nearest to its own)
+  if (radarPlay()) ANIM.rdPeriod = set.secs * o.speed / Math.max(1, Math.round(set.secs * o.speed / RADAR_PERIOD));
   const keepRp = o.rpSpd;
   if (o.ripples) o.rpSpd *= loopNudge(set.secs * o.speed * o.rpSpd / RP_PERIOD, 1);
   const keepRp2 = ANIM.opts2.rpSpd;                  // Layer 2 with its own ripple speed is nudged on its own
@@ -361,7 +369,7 @@ async function exportLoopVideo() {
   } finally {
     if (encoder.state !== 'closed') encoder.close();
     keep.forEach(b => { if (b && b.close) b.close(); });
-    ANIM.clock = null; o.spSpd = keepSp; o.rpSpd = keepRp; if (keepRp2 !== undefined) ANIM.opts2.rpSpd = keepRp2; o.fuSpd = keepFu; if (keepFu2 !== undefined) ANIM.opts2.fuSpd = keepFu2; ANIM.hueK = 1; ANIM.ringLoop = null;
+    ANIM.clock = null; o.spSpd = keepSp; o.rpSpd = keepRp; if (keepRp2 !== undefined) ANIM.opts2.rpSpd = keepRp2; o.fuSpd = keepFu; if (keepFu2 !== undefined) ANIM.opts2.fuSpd = keepFu2; ANIM.hueK = 1; ANIM.ringLoop = null; ANIM.rdPeriod = null;
     LOOP.busy = false;
     loopDialog(false);
     // Back to the screen: the video's last frame, paused, or playing on from it

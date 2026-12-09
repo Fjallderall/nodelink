@@ -280,7 +280,9 @@
     </div>
     <div class="cg" id="radar-cg">
       <label class="check" title="Radar: designations and bearing / range readouts on the contacts, and the bearing numbers round the rim"><input type="checkbox" id="radar-labels" checked> Labels and readouts</label>
-      <div class="note">Every node is a fixed contact: a marker, a designation (F-01 …) and its bearing and range. The scope fills the boundary, else the page, else the nodes' spread. Density sets the number of range rings.</div>
+      <label for="radar-activity">Activity <span class="val"><span id="v-radar-activity">50</span>%</span></label>
+      <input type="range" id="radar-activity" title="Radar sweep: how busy the scope is while it plays: how many contacts, how fast they cross, interference, ghosts and how often an alert fires. 0 = an empty scope with only the sweep and the nodes" min="0" max="100" step="5" value="50">
+      <div class="note">Every node is a fixed contact: a marker, a designation (F-01 …) and its bearing and range. The scope fills the boundary, else the page, else the nodes' spread. Density sets the number of range rings. Animate → Radar sweep adds the moving parts; Activity sets how busy they are.</div>
     </div>
     <div class="cg" id="oil-cg">
       <label for="oil-merge">Merging <span class="val"><span id="v-oil-merge">50</span>%</span></label>
@@ -557,6 +559,7 @@
       <label class="chk" title="PCB, Synaptic Web, Geometrical Schematics, Constellation: bright pulses run along the lines, and a line's end flashes when one arrives"><input type="checkbox" id="an-current"> Current</label>
       <label class="chk" title="Constellation, Nebula: the stars flicker, each at its own rhythm, and now and then a shooting star crosses"><input type="checkbox" id="an-twinkle"> Twinkle</label>
       <label class="chk" title="Lightning: the discharge rests dimmed; bolts strike one after another, flash, and their branches crawl outward before the afterglow fades"><input type="checkbox" id="an-strikes"> Strikes</label>
+      <label class="chk" title="Radar Scope: a sweep arm turns round the scope with an afterglow; contacts show where the arm last passed them and fade, with tails and headings; busier scopes add interference, ghosts and alerts (Activity, on the Mode tab). Activity 0 leaves only the sweep and the nodes"><input type="checkbox" id="an-radar"> Radar sweep</label>
       <label class="chk" title="Microscope: bacteria and diatoms swim, glide or jiggle, amoebae creep, cell membranes wobble and the cilia beat; the nuclei stay put (goes with Blink). Blood cells: only the white blood cells move; Hyphae: nothing"><input type="checkbox" id="an-life"> Life</label>
       <label class="chk" title="Cathedral Glass, Stained Glass: a band of sunlight sweeps across the window now and then, and every piece it passes lights up"><input type="checkbox" id="an-sun"> Sunlight</label>
       <label class="chk" title="Water Circles: the rings travel outward from the nodes and fade, and raindrops land now and then and send out their own rings"><input type="checkbox" id="an-ripples"> Ripples</label>

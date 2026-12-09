@@ -11,7 +11,7 @@
 // Used by: draw()/renderDesign (ANIM.frame), the Animate controls, Ambient.
 const ANIM = {
   playing: false, ambient: false, live: false, frame: null,
-  opts: { draw: true, drift: true, glitch: false, flow: false, dewroll: true, blink: false, wind: false, bloom: false, rings: false, current: false, twinkle: false, strikes: false, life: false, sun: false, ripples: false, rpDrip: false, fuse: false, breathe: false, petals: false, seasons: false, morph: false, spin: false, pulse: false, hue: false, speed: 1, driftAmt: 1, glyphP: 3.5, dewSpd: 1, curSpd: 1, curRate: 1, twRate: 1, shoot: 1, skRate: 1, skSpd: 1, lfSpd: 1, sunSpd: 1, rpSpd: 1, brSpd: 1, fuSpd: 1, ptRate: 1, ssSpd: 1, spSpd: 1 },
+  opts: { draw: true, drift: true, glitch: false, flow: false, dewroll: true, blink: false, wind: false, bloom: false, rings: false, current: false, twinkle: false, strikes: false, radar: true, life: false, sun: false, ripples: false, rpDrip: false, fuse: false, breathe: false, petals: false, seasons: false, morph: false, spin: false, pulse: false, hue: false, speed: 1, driftAmt: 1, glyphP: 3.5, dewSpd: 1, curSpd: 1, curRate: 1, twRate: 1, shoot: 1, skRate: 1, skSpd: 1, lfSpd: 1, sunSpd: 1, rpSpd: 1, brSpd: 1, fuSpd: 1, ptRate: 1, ssSpd: 1, spSpd: 1 },
   opts2: {},                      // Layer 2's own values for the per-layer options (ANIM_L_KEYS); a key missing here follows opts (Both)
   clk2: { tw: 0, lf: 0, sun: 0, rp: 0, br: 0, fu: 0 }, brAmp2: 0,   // Layer 2's effect clocks and Breathing fade (Layer 1's are the fields above)
   frozen: false, frozenKey: '',   // paused: the last frame stays on screen until the design changes
@@ -39,7 +39,7 @@ const ANIM = {
   , drawHeavy: false, warpSlow: 0, warpWarm: 0  // bent (warp) frames take too long to draw: drift uses keyframes
   , symKey: ''   // symmetry settings last seen by animStep: a change judges live drift afresh (driftRetry)
   , driftNote: ''   // text of the panel note that says Drift fell back to keyframes (driftNoteUpdate)
-  , clock: null, hueFilter: '', hueK: 1, ringLoop: null   // fixed time (ms) while a loop video renders (animNow); Colour cycle's CSS filter for this frame and its rate factor (loop video); ringLoop: whole ring turns while a loop renders (ringSpeed)
+  , clock: null, hueFilter: '', hueK: 1, ringLoop: null, rdPeriod: null   // fixed time (ms) while a loop video renders (animNow); Colour cycle's CSS filter for this frame and its rate factor (loop video); ringLoop: whole ring turns while a loop renders (ringSpeed)
 };
 // The animation's own clock: real time, or the frame time while a loop video
 // renders, so every measured cost is 0 there and no slow-device fallback starts
@@ -554,6 +554,7 @@ function layerFrame(base, o, li, t, clk, w, brA) {
     ct: o.current && modeOn(CURRENT_MODES, li) ? t : null,
     tt: twOn ? clk.tw : null, st: twOn ? t : null,
     sk: o.strikes && modeOn(STRIKE_MODES, li) ? t : null,
+    rd: o.radar && modeOn(RADAR_MODES, li) ? t : null,
     lt: o.life && modeOn(LIFE_MODES, li) ? clk.lf : null,
     su: o.sun && modeOn(SUN_MODES, li) ? clk.sun : null,
     rp: o.ripples && modeOn(['water'], li) ? clk.rp : null, rpDrip: o.rpDrip,
@@ -740,7 +741,7 @@ const MODE_INFO = {
   water: ['Ripples on water: rings spread from every node and from raindrops between them, and bend, stop or cross where they meet.', ['ripples', 'draw', 'hue']],
   oil: ['Drops of oil floating on water: every node is a big drop, smaller drops crowd in between and fuse into blobs where they meet.', ['fuse', 'draw', 'pulse', 'hue']],
   tiling: ['A grid of tiles that change shape from node to node: every node holds a shape, and the tiles between them mix.', ['draw', 'drift', 'hue']],
-  radar: ['A round radar scope: range rings, bearing ticks and readouts, with every node a fixed contact carrying a designation, bearing and range.', ['draw', 'hue', 'pulse']],
+  radar: ['A round radar scope: range rings, bearing ticks and readouts, with every node a fixed contact carrying a designation, bearing and range. Animated: a sweep arm with afterglow, generated traffic with tails, interference and alerts (the Activity slider sets how busy it is).', ['radar', 'draw', 'hue']],
   cogs: ['Clockwork: a cog on every node, linked by trains of cogs whose teeth mesh, so they can all turn.', ['rings', 'draw', 'hue']]
 };
 // Sliders for one effect each: [key, element id, min, max]; shown only while
@@ -748,8 +749,8 @@ const MODE_INFO = {
 const ANIM_FX_SLIDERS = [['curSpd', 'curspd', 0.25, 3], ['curRate', 'currate', 0.25, 3], ['twRate', 'twrate', 0.25, 3],
   ['shoot', 'shoot', 0, 3], ['skRate', 'skrate', 0.25, 3], ['skSpd', 'skspd', 0.25, 3], ['lfSpd', 'lfspd', 0.25, 3], ['sunSpd', 'sunspd', 0.25, 3], ['rpSpd', 'rpspd', 0.25, 3], ['fuSpd', 'fuspd', 0.25, 3], ['brSpd', 'brspd', 0.25, 3], ['ptRate', 'ptrate', 0.25, 3], ['ssSpd', 'ssspd', 0.25, 3], ['spSpd', 'spspd', 0.25, 4]];
 const TURN_MODES = ['arcane', 'cogs'];   // Turning rings / cogs (Rec.turn)
-const ANIM_BOOLS = ['draw', 'drift', 'glitch', 'flow', 'dewroll', 'blink', 'wind', 'bloom', 'rings', 'current', 'twinkle', 'strikes', 'life', 'sun', 'ripples', 'fuse', 'breathe', 'petals', 'seasons', 'morph', 'spin', 'pulse', 'hue'];
-const ANIM_NAMES = { draw: 'Draw on', drift: 'Drift', glitch: 'Glitch', flow: 'Flow', dewroll: 'Rolling dew', blink: 'Blink', wind: 'Wind', bloom: 'Bloom', rings: 'Turning rings / cogs', current: 'Current', twinkle: 'Twinkle', strikes: 'Strikes', life: 'Life', sun: 'Sunlight', ripples: 'Ripples', fuse: 'Fuse', breathe: 'Breathing', petals: 'Falling petals', seasons: 'Seasons', morph: 'Morph seeds',
+const ANIM_BOOLS = ['draw', 'drift', 'glitch', 'flow', 'dewroll', 'blink', 'wind', 'bloom', 'rings', 'current', 'twinkle', 'strikes', 'radar', 'life', 'sun', 'ripples', 'fuse', 'breathe', 'petals', 'seasons', 'morph', 'spin', 'pulse', 'hue'];
+const ANIM_NAMES = { draw: 'Draw on', drift: 'Drift', glitch: 'Glitch', flow: 'Flow', dewroll: 'Rolling dew', blink: 'Blink', wind: 'Wind', bloom: 'Bloom', rings: 'Turning rings / cogs', current: 'Current', twinkle: 'Twinkle', strikes: 'Strikes', radar: 'Radar sweep', life: 'Life', sun: 'Sunlight', ripples: 'Ripples', fuse: 'Fuse', breathe: 'Breathing', petals: 'Falling petals', seasons: 'Seasons', morph: 'Morph seeds',
   spin: 'Spin', pulse: 'Pulse', hue: 'Colour cycle', swap: 'Symbol swap (with Flow)' };
 const MODE_NAME = m => { const o = document.querySelector(`#mode option[value="${m}"]`); return o ? o.textContent : m; };
 // The Microscope's text depends on the specimen of the layer it is on
@@ -823,7 +824,7 @@ function syncAnimRelevance() {
     ['drift', 'glitch', 'flow'].forEach(id => show(id, m !== 'cogs'));
     show('blink', eyesOf(li)); show('wind', WIND_MODES.includes(m)); show('rings', TURN_MODES.includes(m));
     show('current', CURRENT_MODES.includes(m)); show('twinkle', TWINKLE_MODES.includes(m));
-    show('strikes', STRIKE_MODES.includes(m)); show('life', LIFE_MODES.includes(m)); show('sun', SUN_MODES.includes(m));
+    show('strikes', STRIKE_MODES.includes(m)); show('radar', RADAR_MODES.includes(m)); show('life', LIFE_MODES.includes(m)); show('sun', SUN_MODES.includes(m));
     // (flat print cogs are solid shapes: no lines for Pulse to swell)
     show('pulse', !(m === 'cogs' && sanCogs(li === 1 ? S.cogs : S.layer.cogs || S.cogs).style === 'flat'));
     show('dewroll', dewOf(li)); show('bloom', m === 'vine'); show('seasons', m === 'vine');
@@ -965,7 +966,7 @@ function randomizeAll() {
   d.vine = { leaves: pickRandom([60, 100, 100, 150]), flowers: pickRandom([30, 60, 60, 90]), leaf: pickRandom(['almond', 'almond', 'round', 'ivy', 'mixed']),
     bloom: pickRandom(['mixed', 'blossom', 'daisy', 'rose']), tendrils: chance(0.8), veins: chance(0.85) };
   d.glass = { style: pickRandom(GLASS_STYLES), set: pickRandom(['jewel', 'jewel', 'pastel', 'amber', 'sea', 'clear']), light: chance(0.9) };
-  d.radar = { labels: chance(0.85) };
+  d.radar = { labels: chance(0.85), activity: pickRandom([20, 35, 50, 50, 70, 90]) };
   d.tiling = { blend: pickRandom([10, 25, 40, 40, 60]), grid: pickRandom(['square', 'square', 'tri', 'hex']), alt: chance(0.3), style: pickRandom(['flat', 'flat', 'flat', 'line']), set: pickRandom(Object.keys(TILE_SETS)) };
   d.oil = { merge: pickRandom([20, 40, 50, 60, 80]), rings: chance(0.8) };
   d.cogs = { spare: pickRandom([0, 30, 60, 60, 100]), spokes: pickRandom(['mixed', 'mixed', 'mixed', 'straight', 'curved', 'holes']), style: pickRandom(['flat', 'flat', 'flat', 'line']), set: pickRandom(Object.keys(COG_SETS)), depth: chance(0.75), escape: chance(0.75), beat: pickRandom(['tick', 'tick', 'smooth']), tooth: pickRandom(['standard', 'standard', 'square', 'pointed']) };
@@ -1097,7 +1098,7 @@ function animSave() { return { ...ANIM.opts, layer2: { ...ANIM.opts2 } }; }
 // global controls) and one section per layer; Layer 2's values sit in
 // ANIM.opts2 only where they differ from ANIM.opts.
 // (Morph, Spin and Colour cycle stay in the Whole design block.)
-const ANIM_L_KEYS = ['draw', 'drift', 'glitch', 'flow', 'dewroll', 'bloom', 'seasons', 'pulse', 'blink', 'wind', 'rings', 'current', 'twinkle', 'strikes', 'life', 'sun', 'ripples', 'fuse', 'breathe', 'petals', 'rpDrip',
+const ANIM_L_KEYS = ['draw', 'drift', 'glitch', 'flow', 'dewroll', 'bloom', 'seasons', 'pulse', 'blink', 'wind', 'rings', 'current', 'twinkle', 'strikes', 'radar', 'life', 'sun', 'ripples', 'fuse', 'breathe', 'petals', 'rpDrip',
   'curSpd', 'curRate', 'twRate', 'shoot', 'skRate', 'skSpd', 'lfSpd', 'sunSpd', 'rpSpd', 'fuSpd', 'brSpd', 'ptRate'];
 const ANIM_L_BOOLS = ANIM_BOOLS.filter(k => ANIM_L_KEYS.includes(k));
 const ANIM_L_SLIDERS = ANIM_FX_SLIDERS.filter(f => ANIM_L_KEYS.includes(f[0]));

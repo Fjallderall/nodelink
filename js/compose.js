@@ -727,6 +727,7 @@ function symDrawList(D, [ops, a, prog, wp, isL2, base, Fl], li) {
   symDrawCurrent(D, x, ops, a, prog, wp, mode);
   symDrawTwinkles(D, x, ops, a, prog, wp, mode);
   symDrawStrikes(D, x, ops, a, prog, wp, mode);
+  symDrawRadar(D, x, ops, a, wp, mode);
   symDrawSun(D, x, ops, a, prog, wp, mode);
   drawPetals(x, ops, a, prog, wp, isL2, D.copies, F, D.plain);
 }
@@ -849,6 +850,15 @@ function symDrawStrikes(D, x, ops, a, prog, wp, mode) {
   if (!S2.length) return;
   const al = Math.min(1, a / STRIKE_REST);
   eachCopy(x, D.copies, () => drawStrike(x, S2, al, F.lw));
+}
+// Radar: the sweep, contacts, interference and alerts, on top, through the same copies and bend
+// (the scope's own parts keep drawing on while Draw on runs: the sweep needs no progress)
+function symDrawRadar(D, x, ops, a, wp, mode) {
+  const F = D.F;
+  if (!F || F.rd == null || !RADAR_MODES.includes(mode) || !ops.radar || a <= 0.001) return;
+  const R2 = radarFrame(ops, F.rd, ANIM.rdPeriod || RADAR_PERIOD);
+  if (!R2) return;
+  eachCopy(x, D.copies, () => drawRadarFx(wp ? warpCtx(x, wp) : x, ops.radar, R2, Math.min(1, a), F.lw));
 }
 // Sunlight: lit glass pieces redrawn brighter, on top, through the same copies and bend
 function symDrawSun(D, x, ops, a, prog, wp, mode) {
