@@ -2,7 +2,9 @@
 // Used by: framing, rendering (page clip), node placement, the Page controls.
 const PAGE_PRESETS = {
   poker: [63, 88], bridge: [57, 89], tarot: [70, 120], bizeu: [85, 55], bizus: [89, 51],
-  a6: [105, 148], a5: [148, 210], a4: [210, 297], a3: [297, 420]
+  a6: [105, 148], a5: [148, 210], a4: [210, 297], a3: [297, 420],
+  // Cricut mats: the largest cut area, not the mat itself (12 × 12 in mat = 11.5 × 11.5 in)
+  cricut12: [292.1, 292.1], cricut24: [292.1, 596.9], joy65: [101.6, 152.4], joy12: [101.6, 279.4]
 };
 const PAGE_WORLD = 800;    // longest page side in world units
 
