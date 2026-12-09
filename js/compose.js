@@ -704,11 +704,13 @@ function symDrawList(D, [ops, a, prog, wp, isL2, base, Fl], li) {
     blitBuffer(x, off, Math.min(1, a / base));
     lidsDone = true;
   } else if (!symDrawCached(D, x, map, ops, a, prog, wp, isL2, base, raw)) {
-    // Fading Nebula (live): drawn whole into a buffer, then faded as one
-    // image. Fading each of its thousands of faint discs makes their 8-bit
-    // alpha steps flicker together mid-dissolve.
-    if (F && a < 0.995 && raw && mode === 'nebula') {
-      const off = fadeBuffer(li, raw.width, raw.height);
+    // A faint list (Layer 2 strength, or a fade): drawn whole into a buffer,
+    // then laid on as one image. Drawn shape by shape at its alpha, shapes
+    // that overlap (a pad over its trace, a pin over a line) show up brighter.
+    // For Nebula it also stops its thousands of faint discs flickering
+    // together, their 8-bit alpha steps, mid-dissolve.
+    if (a < 0.995 && raw && !D.plain) {
+      const off = fadeBuffer('grp' + li, raw.width, raw.height);
       symDrawAll(D, paletteCtx(clearBuffer(off, x.getTransform()), map), ops, 1, prog, wp);
       blitBuffer(x, off, a);
     } else symDrawAll(D, x, ops, a, prog, wp);
@@ -751,9 +753,9 @@ function symDrawCached(D, x, map, ops, a, prog, wp, isL2, base, raw) {
   const { buf, fresh } = itemBuffer(ops, sig);
   if (fresh) {
     if (buf.width !== raw.width || buf.height !== raw.height) { buf.width = raw.width; buf.height = raw.height; }
-    symDrawAll(D, paletteCtx(clearBuffer(buf, T), map), ops, base, 1, null);
+    symDrawAll(D, paletteCtx(clearBuffer(buf, T), map), ops, 1, 1, null);   // whole, at full: the strength goes on once, below
   }
-  blitBuffer(x, buf, Math.min(1, a / base));
+  blitBuffer(x, buf, Math.min(1, a));
   return true;
 }
 function symDrawAll(D, x, ops, a, prog, wp) {
