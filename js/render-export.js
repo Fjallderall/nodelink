@@ -3,7 +3,7 @@
 // draw(): the screen canvas, each frame or update(). renderTo(): any target
 // (screen view, export layout); both end in renderDesign.
 const ACCENT = { pcb: '#22d0ff', foam: '#ddd6c8', web: '#ddd6c8', constellation: '#e4ddd0',
-  cogs: '#e8c47a', tiling: '#c07a3a', chaosgate: '#e4ddd0', arcane: '#e4ddd0', stained: '#d9cfbd', spiderweb: '#eef3f6', nebula: '#c9b8ff', lightning: '#cfe0ff', microscope: '#bfe9dc', vine: '#b5d29a', glass: '#e6cf8a', water: '#cfe8f2', oil: '#f2c96b' };
+  cogs: '#e8c47a', tiling: '#c07a3a', radar: '#6dffa8', chaosgate: '#e4ddd0', arcane: '#e4ddd0', stained: '#d9cfbd', spiderweb: '#eef3f6', nebula: '#c9b8ff', lightning: '#cfe0ff', microscope: '#bfe9dc', vine: '#b5d29a', glass: '#e6cf8a', water: '#cfe8f2', oil: '#f2c96b' };
 // A mode's main line colour
 function accentOf(mode) { return ACCENT[mode] || '#ddd6c8'; }
 function modeBg(mode) {
@@ -15,6 +15,7 @@ function modeBg(mode) {
   if (mode === 'glass') return '#07070a';
   if (mode === 'water') return '#041019';
   if (mode === 'oil') return '#050d1a';
+  if (mode === 'radar') return '#020a05';
   if (mode === 'tiling') {
     const o = sanTiling(S.tiling);
     return o.style !== 'flat' ? '#17202b' : TILE_SETS[o.set].bg;

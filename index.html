@@ -48,6 +48,7 @@
         <option value="oil">Oil in Water (Droplets)</option>
         <option value="cogs">Cogs (Clockwork)</option>
         <option value="tiling">Tiling (Changing Shapes)</option>
+        <option value="radar">Radar Scope (Contacts)</option>
       </select>
       <select id="mode" title="What kind of pattern grows between the nodes. Each mode has its own options below">
         <option value="pcb" selected>Circuit Board (PCB)</option>
@@ -67,6 +68,7 @@
         <option value="oil">Oil in Water (Droplets)</option>
         <option value="cogs">Cogs (Clockwork)</option>
         <option value="tiling">Tiling (Changing Shapes)</option>
+        <option value="radar">Radar Scope (Contacts)</option>
       </select>
     </div>
     <p class="mode-info" id="mode-info"></p>
@@ -274,6 +276,10 @@
         </select>
       </div>
       <div class="note">Every node holds a shape (choose it on the Nodes tab); tiles between nodes mix their shapes. A bigger node reaches further. Density makes the tiles smaller, Jitter varies how deep the edges go. Cut files hold the lines only. Picking Tiling with no boundary sets a circle (change it on the Layout tab).</div>
+    </div>
+    <div class="cg" id="radar-cg">
+      <label class="check" title="Radar: designations and bearing / range readouts on the contacts, and the bearing numbers round the rim"><input type="checkbox" id="radar-labels" checked> Labels and readouts</label>
+      <div class="note">Every node is a fixed contact: a marker, a designation (F-01 …) and its bearing and range. The scope fills the boundary, else the page, else the nodes' spread. Density sets the number of range rings.</div>
     </div>
     <div class="cg" id="oil-cg">
       <label for="oil-merge">Merging <span class="val"><span id="v-oil-merge">50</span>%</span></label>
@@ -865,6 +871,7 @@
 <script src="js/modes/water.js"></script>
 <script src="js/modes/oil.js"></script>
 <script src="js/modes/tiling.js"></script>
+<script src="js/modes/radar.js"></script>
 <script src="js/modes/cogs.js"></script>
   <script src="js/modes/cog-escapement.js"></script>
 <script src="js/modes/lightning.js"></script>

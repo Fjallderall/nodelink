@@ -35,6 +35,7 @@ function getDesign() {
     oil: { ...S.oil },
     cogs: { ...S.cogs },
     tiling: { ...S.tiling },
+    radar: { ...S.radar },
     curved: S.curved,
     nodeMarks: S.nodeMarks,
     curve: S.curve,
@@ -105,6 +106,7 @@ function applyDesign(d) {
   S.oil = sanOil(d.oil);
   S.cogs = sanCogs(d.cogs);
   S.tiling = sanTiling(d.tiling);
+  S.radar = sanRadar(d.radar);
   // Files from before the pillar glyphs have no chaos block: classic, no frames
   S.chaos = d.chaos ? { style: ['mixed', 'pillar', 'classic'].includes(d.chaos.style) ? d.chaos.style : 'mixed', frames: !!d.chaos.frames, links: d.chaos.links !== false }
     : { style: 'classic', frames: false, links: true };
@@ -148,6 +150,7 @@ function applyDesign(d) {
   if (lay.oil) S.layer.oil = sanOil(lay.oil);
   if (lay.cogs) S.layer.cogs = sanCogs(lay.cogs);
   if (lay.tiling) S.layer.tiling = sanTiling(lay.tiling);
+  if (lay.radar) S.layer.radar = sanRadar(lay.radar);
   if (lay.chaos) S.layer.chaos = { style: ['mixed', 'pillar', 'classic'].includes(lay.chaos.style) ? lay.chaos.style : 'mixed', frames: !!lay.chaos.frames, links: lay.chaos.links !== false };
   if (lay.stained) S.layer.stained = { ring: lay.stained.ring !== false, ragged: !!lay.stained.ragged };
   S.boundary = {

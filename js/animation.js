@@ -740,6 +740,7 @@ const MODE_INFO = {
   water: ['Ripples on water: rings spread from every node and from raindrops between them, and bend, stop or cross where they meet.', ['ripples', 'draw', 'hue']],
   oil: ['Drops of oil floating on water: every node is a big drop, smaller drops crowd in between and fuse into blobs where they meet.', ['fuse', 'draw', 'pulse', 'hue']],
   tiling: ['A grid of tiles that change shape from node to node: every node holds a shape, and the tiles between them mix.', ['draw', 'drift', 'hue']],
+  radar: ['A round radar scope: range rings, bearing ticks and readouts, with every node a fixed contact carrying a designation, bearing and range.', ['draw', 'hue', 'pulse']],
   cogs: ['Clockwork: a cog on every node, linked by trains of cogs whose teeth mesh, so they can all turn.', ['rings', 'draw', 'hue']]
 };
 // Sliders for one effect each: [key, element id, min, max]; shown only while
@@ -964,6 +965,7 @@ function randomizeAll() {
   d.vine = { leaves: pickRandom([60, 100, 100, 150]), flowers: pickRandom([30, 60, 60, 90]), leaf: pickRandom(['almond', 'almond', 'round', 'ivy', 'mixed']),
     bloom: pickRandom(['mixed', 'blossom', 'daisy', 'rose']), tendrils: chance(0.8), veins: chance(0.85) };
   d.glass = { style: pickRandom(GLASS_STYLES), set: pickRandom(['jewel', 'jewel', 'pastel', 'amber', 'sea', 'clear']), light: chance(0.9) };
+  d.radar = { labels: chance(0.85) };
   d.tiling = { blend: pickRandom([10, 25, 40, 40, 60]), grid: pickRandom(['square', 'square', 'tri', 'hex']), alt: chance(0.3), style: pickRandom(['flat', 'flat', 'flat', 'line']), set: pickRandom(Object.keys(TILE_SETS)) };
   d.oil = { merge: pickRandom([20, 40, 50, 60, 80]), rings: chance(0.8) };
   d.cogs = { spare: pickRandom([0, 30, 60, 60, 100]), spokes: pickRandom(['mixed', 'mixed', 'mixed', 'straight', 'curved', 'holes']), style: pickRandom(['flat', 'flat', 'flat', 'line']), set: pickRandom(Object.keys(COG_SETS)), depth: chance(0.75), escape: chance(0.75), beat: pickRandom(['tick', 'tick', 'smooth']), tooth: pickRandom(['standard', 'standard', 'square', 'pointed']) };

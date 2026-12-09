@@ -567,6 +567,7 @@ function syncVals() {
   document.getElementById('water-cg').classList.toggle('hidden', m !== 'water');
   document.getElementById('oil-cg').classList.toggle('hidden', m !== 'oil');
   document.getElementById('tiling-cg').classList.toggle('hidden', m !== 'tiling');
+  document.getElementById('radar-cg').classList.toggle('hidden', m !== 'radar');
   document.getElementById('v-tiling-blend').textContent = sanTiling(lget('tiling')).blend;
   document.getElementById('tiling-set-row').classList.toggle('hidden', sanTiling(lget('tiling')).style !== 'flat');
   // The node list shows each node's shape only while a layer is Tiling
@@ -702,6 +703,7 @@ function syncControls() {
   document.getElementById('tiling-grid').value = ti.grid;
   document.getElementById('tiling-alt').checked = ti.alt;
   document.getElementById('tiling-set').value = ti.set;
+  document.getElementById('radar-labels').checked = sanRadar(lget('radar')).labels;
   const oo = sanOil(lget('oil'));
   document.getElementById('oil-merge').value = oo.merge;
   document.getElementById('oil-rings').checked = oo.rings;
@@ -1302,6 +1304,7 @@ function bindModeOptions() {
     commit();
   });
   optCtl('tiling-set', 'tiling', 'set', 'sel');
+  optCtl('radar-labels', 'radar', 'labels', 'check');
   optCtl('oil-merge', 'oil', 'merge', 'num');
   optCtl('oil-rings', 'oil', 'rings', 'check');
   optCtl('cogs-spare', 'cogs', 'spare', 'num');
